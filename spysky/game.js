@@ -448,7 +448,7 @@ function frame(it, body) {
     <div class="actions" id="acts"></div>
   </section>`;
   // вихід з рівня посеред гри — рахуємо для диявола (10 виходів — і він прийде)
-  app.querySelector("#quit").onclick = () => { if (run && !run.over) KV.devilQuit(); renderMap(); };
+  app.querySelector("#quit").onclick = () => { if (run && !run.over) KV.devilQuit(GAME_INFO.id + ":" + LEVELS[run.li].id); renderMap(); };
 }
 const $ = s => app.querySelector(s);
 function feedback(good, title, text, extra) {
@@ -856,7 +856,7 @@ function devilVisit() {
     if (!right) {
       pf().devilX2 = true; const skin = achieve("devilskin"); KV.save("profile");
       msg = `<h2>Диявола перехитрено!</h2><p>Усі три відповіді неправильні — саме так, як я просив. За наступний пройдений рівень байти будуть <b>подвійні</b>.${skin.length ? " А ще мій скін «Диявол» чекає тебе в гардеробі." : ""}</p>`;
-    } else msg = `<h2>Цього разу я виграв</h2><p>Правильних відповідей: ${right}, тож я забрав ${right * KV.DEVIL_FINE} ${KV.bytesWord(right * KV.DEVIL_FINE)}. Повернуся, коли знову ${KV.DEVIL_EVERY} разів вийдеш з рівня.</p>`;
+    } else msg = `<h2>Цього разу я виграв</h2><p>Правильних відповідей: ${right}, тож я забрав ${right * KV.DEVIL_FINE} ${KV.bytesWord(right * KV.DEVIL_FINE)}. Повернуся, коли знову ${KV.DEVIL_EVERY} разів вийдеш з одного й того самого рівня.</p>`;
     KV.scheduleSync(true);
     box.innerHTML = `<div class="devilcard">${head}${msg}<div class="row"><button class="btn" id="dvok">Зрозуміло</button></div></div>`;
     box.querySelector("#dvok").focus();

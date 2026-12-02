@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.02-95";
+const VERSION = "2026.12.02-96";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -714,12 +714,14 @@ function godGift() {   // подвоює байти, але не більше н
   store.profile.bonus = (store.profile.bonus || 0) + gift; save("profile");
   return gift;
 }
-// ---------- диявол: з'являється після 10 виходів з рівня (кнопка «← Карта» посеред рівня) ----------
+// ---------- диявол: з'являється після 10 виходів з ОДНОГО рівня (кнопка «← Карта» посеред рівня) ----------
+// p.quits = { "гра:рівень": скільки разів вийшли }; лічильник кожного рівня свій
 const DEVIL_EVERY = 10, DEVIL_FINE = 10;
-function devilQuit() {
+function devilQuit(key) {
   const p = store.profile;
-  p.quits = (p.quits || 0) + 1;
-  if (p.quits >= DEVIL_EVERY) { p.quits = 0; p.devilDue = true; }
+  if (!p.quits || typeof p.quits !== "object") p.quits = {};
+  p.quits[key] = (p.quits[key] || 0) + 1;
+  if (p.quits[key] >= DEVIL_EVERY) { delete p.quits[key]; p.devilDue = true; }
   save("profile");
 }
 function devilFine() { store.profile.fine = (store.profile.fine || 0) + DEVIL_FINE; save("profile"); }
