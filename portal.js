@@ -69,6 +69,10 @@ function renderHome() {
 let lbTab = null;
 // «11 ІТ», «5IT» → «11», «5»: так вкладки займають менше місця
 const shortCls = c => String(c).replace(/\s*(ІТ|IT|ИТ)\s*/gi, " ").trim() || String(c);
+// вогник у рейтингу: яскравий — сьогодні вже пройдено рівень; сірий — серія жива, але сьогодні ще не грав(-ла).
+// Стара версія скрипта таблиці не надсилає streakToday — тоді показуємо як раніше, яскравим.
+const flameCls = x => x.streakToday === false ? "lfire off" : "lfire";
+const flameTip = x => x.streakToday === false ? "Сьогодні ще не продовжено — серія згасне, якщо до кінця дня не пройти рівень" : "Сьогодні серію вже продовжено";
 async function fillBoard() {
   const box = $("#lb"); if (!box) return;
   const r = await KV.leaders();
@@ -96,12 +100,12 @@ async function fillBoard() {
   const medal = i => { const r = rankOf(i); return ["🥇", "🥈", "🥉"][r] || `<span class="lnum">${r + 1}</span>`; };
   body.classList.remove("status");
   body.innerHTML = `<div class="ltabs">${tabs.map(([k, t]) => `<button class="ltab ${k === lbTab ? "on" : ""}" data-k="${esc(k)}"${k === "fire" ? ` title="Серії: днів поспіль" aria-label="Серії днів поспіль"` : ""}>${esc(t)}</button>`).join("")}</div>
-    ${fire ? `<p class="lnote">Хто найдовше проходить рівні день у день. Серія згасає, якщо пропустити день.</p>` : ""}
+    ${fire ? `<p class="lnote">Хто найдовше проходить рівні день у день. Серія згасає, якщо пропустити день. Сірий вогник — сьогодні ще не пройдено жодного рівня.</p>` : ""}
     ${list.length ? `<ol class="lrows">${list.map((x, i) => `<li class="${x.me ? "me" : ""}">
       <span class="lrank">${medal(i)}</span>
       ${KV.snakeSVG({ len: 2, skin: x.look.skin || "classic", acc: x.look.acc || "none", shape: x.look.shape || undefined, headType: x.look.head || undefined, cls: "lsn", crop: true })}
       <span class="lwho"><b>${esc(x.name)}${x.me ? " (ти)" : ""}</b>${x.snake ? `<small>${esc(x.snake)}${lbTab === "school" || fire ? " · " + esc(shortCls(x.cls)) : ""}</small>` : lbTab === "school" || fire ? `<small>${esc(shortCls(x.cls))}</small>` : ""}</span>
-      <span class="lstars">${fire ? `🔥 ${x.streak}<small>${KV.daysWord(x.streak)}</small>` : `★ ${x.stars}${x.streak ? `<small>🔥 ${x.streak}</small>` : ""}`}</span></li>`).join("")}</ol>` : `<p class="status">${fire ? "Зараз ні в кого немає серії. Пройди рівень сьогодні — і будеш першим (-ою)!" : "Тут поки нікого немає."}</p>`}`;
+      <span class="lstars">${fire ? `<span class="${flameCls(x)}" title="${flameTip(x)}">🔥 ${x.streak}</span><small>${KV.daysWord(x.streak)}</small>` : `★ ${x.stars}${x.streak ? `<small class="${flameCls(x)}" title="${flameTip(x)}">🔥 ${x.streak}</small>` : ""}`}</span></li>`).join("")}</ol>` : `<p class="status">${fire ? "Зараз ні в кого немає серії. Пройди рівень сьогодні — і будеш першим (-ою)!" : "Тут поки нікого немає."}</p>`}`;
   body.querySelectorAll(".ltab").forEach(b => b.onclick = () => { lbTab = b.dataset.k; fillBoard(); });
 }
 // перехід між розділами — без перезавантаження сторінки; працює й кнопка «назад» у браузері

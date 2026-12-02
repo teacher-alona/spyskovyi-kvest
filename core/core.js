@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.11.26-94";
+const VERSION = "2026.12.02-95";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -219,6 +219,7 @@ function mergeProfile(local, remote) {
   m.streak = (a.last || "") > (b.last || "") ? a : (b.last || "") > (a.last || "") ? b : ((a.n || 0) >= (b.n || 0) ? a : b);
   m.streak = Object.assign({}, m.streak, { best: Math.max(a.best || 0, b.best || 0, m.streak.n || 0) });
   m.bonus = Math.max(remote.bonus || 0, local.bonus || 0);
+  m.fine = Math.max(remote.fine || 0, local.fine || 0);
   m.daily = (remote.daily || "") > (local.daily || "") ? remote.daily : local.daily;   // день, за який уже дали байти за вогник
   m.spent = Math.max(remote.spent || 0, local.spent || 0);
   // ім'я змійки — те, яке змінили пізніше (учень у гардеробі або вчителька в таблиці)
@@ -491,6 +492,11 @@ const SKINS = [
   { id: "swirl", name: "Карамельний вихор", ny: true, ach: "candyrain2", rx: 11, col: i => ["#ff6fae", "#7ad3ff", "#ffd43b", "#69f0ae", "#b388ff"][i % 5], idx: "#fff", head: "#ff6fae",
     seg: (x, y) => `<path d="M${x + 5} ${y} a6 6 0 1 1 12 0 a4.5 4.5 0 1 1 -9 0 a3 3 0 1 1 6 0" stroke="#fff" stroke-width="1.7" fill="none" opacity=".9"/>`,
     headDeco: (hx, hy) => `<path d="M${hx + 3} ${hy + 6} a4 4 0 1 1 8 0 a3 3 0 1 1 -6 0 a1.8 1.8 0 1 1 3.6 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".9"/>` },
+  // секрет: вийти з рівня 10 разів, а потім неправильно відповісти дияволу на всі три питання
+  { id: "devilskin", name: "Диявол", ach: "devilskin", secret: true, col: i => mix("#6e0a10", "#d42a2a", i / N), idx: "#ffd6d6", head: "#c62828", headStroke: "#6e0a10",
+    seg: (x, y) => `<path d="M${x + 2} ${y - 6} l2.5 -3.5 2.5 3.5 M${x + 15} ${y - 6} l2.5 -3.5 2.5 3.5 M${x + 3} ${y + 10} l2 -3 2 3 M${x + 15} ${y + 10} l2 -3 2 3" stroke="#ff8a65" stroke-width="1.2" fill="none" stroke-linejoin="round" opacity=".85"/>`,
+    headDeco: (hx, hy, acc) => (String(acc).split(",").some(a => SLOT[a] === "hat") ? "" : `<g fill="#2b0306" stroke="#000" stroke-width=".8" stroke-linejoin="round"><path d="M${hx + 7} ${hy - 12} Q${hx + 2} ${hy - 20} ${hx + 6} ${hy - 26} Q${hx + 9} ${hy - 18} ${hx + 12} ${hy - 13} Z"/><path d="M${hx + 25} ${hy - 13} Q${hx + 28} ${hy - 18} ${hx + 31} ${hy - 26} Q${hx + 35} ${hy - 20} ${hx + 30} ${hy - 12} Z"/></g>`)
+      + `<path d="M${hx + 22} ${hy + 8} l1.5 3.5 1.5 -3.5 M${hx + 27} ${hy + 8} l1.5 3.5 1.5 -3.5" fill="#fff" stroke="#fff" stroke-width=".8"/>` },
   // секрет: пройти рівень без помилок на зимових канікулах
   { id: "aurora", name: "Північне сяйво", ny: true, ach: "winter", secret: true, col: i => mix("#1de9b6", "#7c4dff", i / N), idx: "#fff", head: "#14204a", headStroke: "#1de9b6",
     seg: (x, y, i) => `<path d="M${x} ${y - 4} q5.5 -5 11 0 t11 0" stroke="rgba(255,255,255,.55)" stroke-width="1.6" fill="none"/><path d="M${x} ${y + 4} q5.5 -5 11 0 t11 0" stroke="rgba(255,255,255,.3)" stroke-width="1.3" fill="none"/>`,
@@ -574,14 +580,15 @@ const SLOT = { cap: "hat", cowboy: "hat", propeller: "hat", crown: "hat", horn: 
 const SLOT_NAME = { hat: "на голову", eyes: "на очі", face: "на обличчя", neck: "на шию", ears: "навушники", decor: "прикраса", tool: "паяє хвіст", tail: "хвостик", portal: "ефект", back: "на спину", sky: "зорі", antlers: "роги", nose: "на ніс", garland: "на тіло", beard: "борода" };
 const accList = () => String(store.profile.acc || "").split(",").map(x => x.trim()).filter(x => x && x !== "none");
 const hasAcc = id => accList().includes(id);
-const ACH = { fail: "Лишитися без хвоста", perfect: "Пройти рівень без жодної помилки", peek: "Підглянути розв'язок задачі", lastdeath: "", loafhat: "", angel: "", dune: "", starfall: "", god: "", winter: "", candyrain: "Правильно відповісти під льодяниковим дощем", candyrain2: "Двічі правильно відповісти під льодяниковим дощем" };
+const ACH = { fail: "Лишитися без хвоста", perfect: "Пройти рівень без жодної помилки", peek: "Підглянути розв'язок задачі", lastdeath: "", loafhat: "", angel: "", dune: "", starfall: "", god: "", winter: "", candyrain: "Правильно відповісти під льодяниковим дощем", candyrain2: "Двічі правильно відповісти під льодяниковим дощем", devilskin: "" };
 // зимові канікули: 24 грудня — 11 січня (для секрету «Північне сяйво»)
 const isWinterBreak = (d = new Date()) => (d.getMonth() === 11 && d.getDate() >= 24) || (d.getMonth() === 0 && d.getDate() <= 11);
 // новорічний сезон на порталі: сніг і гірлянда з 25 листопада до 15 січня
 const isNySeason = (d = new Date()) => (d.getMonth() === 10 && d.getDate() >= 25) || d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 15);
 // ---------- байти ----------
 const BYTES_PERFECT = 5;
-const bytesEarned = () => Object.values(store.games).reduce((s, g) => s + ((g && g.bytes) || 0), 0) + (store.profile.bonus || 0);
+// fine — байти, які забрав диявол (лише росте; при злитті беремо більше значення, як і для bonus)
+const bytesEarned = () => Object.values(store.games).reduce((s, g) => s + ((g && g.bytes) || 0), 0) + (store.profile.bonus || 0) - (store.profile.fine || 0);
 // ---------- щоденна серія: дні поспіль, коли пройдено хоча б один рівень ----------
 const STREAK_EVERY = 7, STREAK_BONUS = 10;   // кожен 7-й день серії — +10 байтів
 const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -707,6 +714,36 @@ function godGift() {   // подвоює байти, але не більше н
   store.profile.bonus = (store.profile.bonus || 0) + gift; save("profile");
   return gift;
 }
+// ---------- диявол: з'являється після 10 виходів з рівня (кнопка «← Карта» посеред рівня) ----------
+const DEVIL_EVERY = 10, DEVIL_FINE = 10;
+function devilQuit() {
+  const p = store.profile;
+  p.quits = (p.quits || 0) + 1;
+  if (p.quits >= DEVIL_EVERY) { p.quits = 0; p.devilDue = true; }
+  save("profile");
+}
+function devilFine() { store.profile.fine = (store.profile.fine || 0) + DEVIL_FINE; save("profile"); }
+// питання з робототехніки для диявола (правильна відповідь — перша, варіанти перемішуються)
+const ROBO_Q = [
+  ["Скільки цифрових пінів (0–13) на платі Arduino Uno?", ["14", "6", "20", "8"]],
+  ["Скільки аналогових входів (A0–A5) на Arduino Uno?", ["6", "14", "2", "10"]],
+  ["Яка функція в Arduino виконується один раз на початку?", ["setup()", "loop()", "main()", "start()"]],
+  ["Яка функція в Arduino повторюється безкінечно?", ["loop()", "setup()", "repeat()", "while()"]],
+  ["Що робить команда digitalWrite(13, HIGH)?", ["Подає напругу на пін 13", "Зчитує пін 13", "Вимикає плату", "Чекає 13 секунд"]],
+  ["Що робить delay(1000)?", ["Чекає 1 секунду", "Чекає 1000 секунд", "Вмикає 1000 світлодіодів", "Перезапускає плату"]],
+  ["Навіщо світлодіоду резистор?", ["Обмежити струм, щоб світлодіод не згорів", "Щоб світив яскравіше", "Щоб блимав", "Він не потрібен"]],
+  ["Яку довшу ніжку має світлодіод?", ["Анод (+)", "Катод (−)", "Обидві однакові", "Землю"]],
+  ["Яка функція зчитує значення аналогового датчика?", ["analogRead()", "digitalRead()", "analogWrite()", "Serial.read()"]],
+  ["Які значення повертає analogRead() на Arduino Uno?", ["Від 0 до 1023", "Від 0 до 255", "Лише 0 або 1", "Від −100 до 100"]],
+  ["Що вимірює ультразвуковий датчик HC-SR04?", ["Відстань до перешкоди", "Температуру", "Освітленість", "Вологість"]],
+  ["Що таке GND на платі?", ["Земля, мінус живлення", "Плюс 5 вольт", "Аналоговий вхід", "Кнопка скидання"]],
+  ["Яка команда налаштовує пін як вихід?", ["pinMode(pin, OUTPUT)", "pinMode(pin, INPUT)", "digitalRead(pin)", "output(pin)"]],
+  ["Для чого макетна плата (breadboard)?", ["Щоб з'єднувати деталі без паяння", "Щоб програмувати Arduino", "Щоб охолоджувати плату", "Щоб заряджати батарейки"]],
+  ["Що показує фоторезистор?", ["Скільки світла падає на датчик", "Відстань", "Звук", "Колір"]],
+  ["Яка функція виводить текст у монітор порту?", ["Serial.println()", "print()", "lcd.show()", "console.log()"]],
+  ["Яка напруга на піні 5V Arduino Uno?", ["5 вольт", "3 вольти", "12 вольт", "220 вольт"]],
+  ["Що потрібно, щоб плавно змінювати яскравість світлодіода?", ["analogWrite() на пін з ШІМ (~)", "digitalWrite() з HIGH", "delay(0)", "Більший резистор"]],
+].map(([q, options]) => ({ q, options, a: 0 }));
 function achieve(key) {
   const p = store.profile; p.ach = p.ach || {};
   if (p.ach[key]) return [];
@@ -1026,7 +1063,7 @@ window.KV = {
   get session() { return session; }, get offline() { return offline; }, get access() { return access; },
   profile, gameData, totalStars, save, scheduleSync, pull, call, syncLabel, boot, logout, whoami, bindWhoami,
   useGame: (id, summaryFn, levelIds) => { currentGame = id; gameSummary = summaryFn; const G = GAMES.find(g => g.id === id); if (G) G.levelIds = levelIds; },
-  N, maxHearts, hasExtra, SKINS, ACCS, isOpen, godTouch, godGift, GOD_EVERY, GOD_CAP, openIds, achieve, snakeSVG, renderWardrobe, hasAcc, leaders, bytesLeft, bytesWord, BYTES_PERFECT, streakTouch, streakNow, streakBadge, daysWord, STREAK_EVERY,
+  N, maxHearts, hasExtra, SKINS, ACCS, isOpen, godTouch, godGift, GOD_EVERY, GOD_CAP, devilQuit, devilFine, ROBO_Q, DEVIL_EVERY, DEVIL_FINE, openIds, achieve, snakeSVG, renderWardrobe, hasAcc, leaders, bytesLeft, bytesWord, BYTES_PERFECT, streakTouch, streakNow, streakBadge, daysWord, STREAK_EVERY,
   leave: { configure: cfg => { leaveCfg = Object.assign({ isActive: () => false, onPenalty: () => {}, onPeek: null, onMouseOut: null }, cfg); }, GRACE, AWAY_STEP },
   get guardOpen() { return guardOpen; }, showGuard, hideGuard, goFullscreen, leaveFullscreen, toast,
   isWinterBreak, isNySeason, nyDecor,

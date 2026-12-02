@@ -447,7 +447,8 @@ function frame(it, body) {
     <div id="fb"></div>
     <div class="actions" id="acts"></div>
   </section>`;
-  app.querySelector("#quit").onclick = renderMap;
+  // вихід з рівня посеред гри — рахуємо для диявола (10 виходів — і він прийде)
+  app.querySelector("#quit").onclick = () => { if (run && !run.over) KV.devilQuit(); renderMap(); };
 }
 const $ = s => app.querySelector(s);
 function feedback(good, title, text, extra) {
@@ -785,6 +786,10 @@ function renderDone() {
   if (run.ev === "storm" && earned > 40) achieve("dune");
   showEvent("");
   if (earned) gd().bytes = (gd().bytes || 0) + earned;
+  // подарунок диявола: байти за перший рівень після нього — подвійні
+  let dx2 = 0;
+  if (pf().devilX2 && earned) { dx2 = earned; pf().bonus = (pf().bonus || 0) + dx2; pf().devilX2 = false; KV.save("profile"); }
+  const devil = !god && pf().devilDue;
   save(); KV.scheduleSync(true);
   if (run.mistakes === 0) achieve("perfect");
   if (run.mistakes === 0 && KV.isWinterBreak()) achieve("winter");
@@ -800,6 +805,7 @@ function renderDone() {
     ${snakeSVG({ len: run.hearts, mood: s === 3 ? "wow" : "happy", cls: "big" })}
     ${starStr(s, "bigstars")}
     ${fresh.length ? `<div class="unlock">Відкрито в гардеробі: ${fresh.map(x => `<b>${esc(x.name)}</b>`).join(", ")}</div>` : ""}
+    ${dx2 ? `<div class="evgot">😈 Подарунок диявола: байти за цей рівень подвоєно, ще +${dx2} ${KV.bytesWord(dx2)}!</div>` : ""}
     ${sk.grew ? `<div class="streakgot">🔥 Серія: ${sk.n} ${KV.daysWord(sk.n)} поспіль!${sk.bonus ? ` +${sk.bonus} байтів за ${sk.n} ${KV.daysWord(sk.n)}` : ""}</div>` : ""}
     ${ev ? `<div class="evgot">${ev.icon} ${ev.name}: ${ev.half ? (prev ? "за пройдений рівень байтів і так немає, а секретний скін тепер твій" : `байти за рівень поділено на 2 (було ${full}, стало ${earned}), зате відкрито секретний скін`) : ev.mult ? (run.evBytes ? `питання дало +${run.evBytes} байтів` : "з першої спроби не вийшло, бонусу немає") : (run.evPenalty ? `−${run.evPenalty} байтів за помилку` : "ти вистояв(-ла), байти цілі")}</div>` : ""}
     <div class="bytesgot">${earned ? `+${earned} ${KV.bytesWord(earned)}${run.mistakes === 0 && !run.evBytes && run.ev !== "starfall" ? ` (з них ${KV.BYTES_PERFECT} — бонус за рівень без помилок)` : ""}. Усього: ${KV.bytesLeft()}` : run.evPenalty && !prev ? `Кислотний дощ з'їв усі байти за цей рівень. У тебе ${KV.bytesLeft()} ${KV.bytesWord(KV.bytesLeft())}` : prev ? `За повторне проходження байтів не дають. У тебе ${KV.bytesLeft()} ${KV.bytesWord(KV.bytesLeft())}` : ""}</div>
@@ -814,6 +820,49 @@ function renderDone() {
   $("#again").onclick = () => startLevel(li);
   scrollTo(0, 0);
   if (god) godVisit();   // одразу, щоб не з'явитися поверх наступного рівня
+  else if (devil) devilVisit();
+}
+// ---------- диявол: три питання з робототехніки, на які треба відповісти НЕправильно ----------
+function devilVisit() {
+  pf().devilDue = false; KV.save("profile");
+  const qs = shuffle(KV.ROBO_Q).slice(0, 3), first = !(pf().ach && pf().ach.devilskin);
+  let k = 0, right = 0;
+  const box = document.createElement("div"); box.className = "devilbox"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Диявол");
+  document.body.appendChild(box);
+  const head = `<div class="dvsnake">${snakeSVG({ len: N, skin: "devilskin", acc: "none", shape: "square", bg: "none", mood: "wow", cls: "big" })}</div>`;
+  const step = () => {
+    const it = qs[k], order = shuffle(it.options.map((_, i) => i));
+    box.innerHTML = `<div class="devilcard">${head}
+      <div class="eyebrow">Прийшов диявол 😈</div>
+      <h2>${k === 0 ? "Десять утеч з рівнів — я тут!" : "Наступне питання"}</h2>
+      ${k === 0 ? `<p>Я поставлю три питання з робототехніки. Відповідай <b>неправильно</b>! За кожну правильну відповідь я заберу ${KV.DEVIL_FINE} байтів. Помилишся в усіх трьох — отримаєш подвійні байти за наступний рівень${first ? " і мій скін" : ""}.</p>` : ""}
+      <p class="dvstep">Питання ${k + 1} з 3</p>
+      <div class="q">${md(it.q)}</div>
+      <div class="options">${order.map(i => `<button class="opt" data-i="${i}">${md(it.options[i])}</button>`).join("")}</div>
+      <div id="dvfb"></div></div>`;
+    box.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+      const ok = +b.dataset.i === it.a;
+      box.querySelectorAll(".opt").forEach(o => { o.disabled = true; if (+o.dataset.i === it.a) o.classList.add("right"); });
+      if (ok) { right++; KV.devilFine(); } else b.classList.add("wrong");
+      const fb = ok ? `<div class="feedback bad"><div class="verdict">Ха! Ти знаєш відповідь</div><p>Я забираю ${KV.DEVIL_FINE} ${KV.bytesWord(KV.DEVIL_FINE)}. Тепер у тебе ${KV.bytesLeft()}.</p></div>`
+        : `<div class="feedback good"><div class="verdict">Неправильно — те, що треба!</div><p>А правильна відповідь була: ${md(it.options[it.a])}.</p></div>`;
+      box.querySelector("#dvfb").innerHTML = fb + `<div class="row"><button class="btn" id="dvnx">${k < 2 ? "Далі →" : "Що далі?"}</button></div>`;
+      box.querySelector("#dvnx").focus();
+      box.querySelector("#dvnx").onclick = () => { k++; if (k < 3) step(); else end(); };
+    });
+  };
+  const end = () => {
+    let msg;
+    if (!right) {
+      pf().devilX2 = true; const skin = achieve("devilskin"); KV.save("profile");
+      msg = `<h2>Диявола перехитрено!</h2><p>Усі три відповіді неправильні — саме так, як я просив. За наступний пройдений рівень байти будуть <b>подвійні</b>.${skin.length ? " А ще мій скін «Диявол» чекає тебе в гардеробі." : ""}</p>`;
+    } else msg = `<h2>Цього разу я виграв</h2><p>Правильних відповідей: ${right}, тож я забрав ${right * KV.DEVIL_FINE} ${KV.bytesWord(right * KV.DEVIL_FINE)}. Повернуся, коли знову ${KV.DEVIL_EVERY} разів вийдеш з рівня.</p>`;
+    KV.scheduleSync(true);
+    box.innerHTML = `<div class="devilcard">${head}${msg}<div class="row"><button class="btn" id="dvok">Зрозуміло</button></div></div>`;
+    box.querySelector("#dvok").focus();
+    box.querySelector("#dvok").onclick = () => { box.remove(); const bg = app.querySelector(".bytesgot"); if (bg && right) bg.insertAdjacentHTML("beforeend", ` Після диявола: ${KV.bytesLeft()}.`); };
+  };
+  step();
 }
 // ---------- бог-змійка: випадкове питання з відкритих рівнів цієї гри ----------
 function godVisit() {
@@ -869,6 +918,6 @@ function renderFail() {
 
 
 // хід для автоматичних перевірок — лише на локальному тестовому сервері, не на сайті
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__game = { runPy, LEVELS, startLevel, godVisit, items: () => run && run.items, run: () => run, goto: async (li, k) => { await startLevel(li); run.idx = k; run.st = {}; renderItem(); } };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__game = { runPy, LEVELS, startLevel, godVisit, devilVisit, items: () => run && run.items, run: () => run, goto: async (li, k) => { await startLevel(li); run.idx = k; run.st = {}; renderItem(); } };
 KV.boot({ title: GI.title, eyebrow: GI.eyebrow, onReady: renderMap, isIdle: () => !run && (!app.firstElementChild || !!app.querySelector(".hero") || !!app.querySelector(".bootwait")) });
 })();

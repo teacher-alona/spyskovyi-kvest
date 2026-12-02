@@ -7,7 +7,7 @@
  * Старий аркуш «Прогрес» сам перейменовується на «Прогрес: Списки».
  * Аркуш «Галерея»: ігри з пісочниці, які учні опублікували для інших. Зняти галочку «Показувати» — гру сховано.
  */
-const VERSION = "2026.11.24-16";
+const VERSION = "2026.12.02-17";
 const SPYSKY_SHEET = "Прогрес: Списки";
 const DATA_HEADER = "Дані гри (не змінювати)";
 
@@ -267,7 +267,7 @@ function leaders(me) {
   // повний список і всі класи бачать і учні (вкладки по класах), і вчитель
   return { me: me.login, teacher: teacher, cls: cls.map(strip(me)), school: all.slice(0, 10).map(strip(me)), all: all.map(strip(me)), classes: classes };
 }
-function strip(me) { return function (x) { return { name: x.name, cls: x.cls, stars: x.stars, streak: x.streak, snake: x.snake, look: x.look, me: x.login === me.login }; }; }
+function strip(me) { return function (x) { return { name: x.name, cls: x.cls, stars: x.stars, streak: x.streak, streakToday: !!x.streakToday, snake: x.snake, look: x.look, me: x.login === me.login }; }; }
 function buildLeaders() {
   const book = ss(), people = {};
   const us = book.getSheetByName("Учні");
@@ -292,6 +292,7 @@ function buildLeaders() {
       p.look = { skin: j.skin || "", acc: j.acc || "", shape: j.shape || "", head: j.head || "" };
       const k = j.streak || {};
       p.streak = (k.last === today || k.last === yest) ? (k.n || 0) : 0;
+      p.streakToday = k.last === today;   // сьогодні серію вже продовжено (у рейтингу — яскравий вогник, інакше сірий)
     });
   }
   return Object.keys(people).map(k => people[k]).sort((a, b) => b.stars - a.stars || b.streak - a.streak || a.name.localeCompare(b.name, "uk"));
