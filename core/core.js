@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.02-96";
+const VERSION = "2026.12.04-97";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -36,6 +36,7 @@ GAMES.push({ id: "rastr", title: "Растрова графіка", sub: "Циф
   levelIds: ["intro", "pixels", "code", "res", "formats", "photopea", "boss"] });
 GAMES.push({ id: "vektor", title: "Векторна графіка", sub: "Цифрове мистецтво · 6 клас", path: "vektorna-hrafika/", sheet: "Прогрес: Векторна графіка", max: 21,
   levelIds: ["vs", "tools", "fill", "order", "nodes", "bool", "boss"] });
+GAMES.push({ id: "cg5final", title: "Фінальне змагання", sub: "Цифрова грамотність · 5 клас · на оцінку", path: "tsyfrova-final-5/", sheet: "Прогрес: Фінал ЦГ 5 (не використовується)", max: 0, levelIds: [], exam: true });
 GAMES.push({ id: "pix", title: "Піксельна малювалка", sub: "Цифрове мистецтво · вільна творчість", path: "pikselna-malyuvalka/", sheet: "Прогрес: Піксельна малювалка", max: 0, levelIds: [], tool: "малюй свій піксель-арт" });
 GAMES.push({ id: "roboty", title: "Python-роботи", sub: "Python · настільна гра", path: "python-roboty/", sheet: "Прогрес: Python-роботи", max: 0, levelIds: [], board: "з однокласниками або проти комп'ютера" });
 // розділи порталу: на головній — плитки розділів, у розділі — його ігри
@@ -44,7 +45,7 @@ const CATS = [
   { id: "swift", title: "Swift", icon: "🍎", games: ["swift", "swiftlab"] },
   { id: "prog", title: "Основи програмування", icon: "🧩", games: ["flow"] },
   { id: "gamedev", title: "Розробка ігор", icon: "🎮", games: ["gamedev"] },
-  { id: "digital", title: "Цифрова грамотність", icon: "💻", games: ["fajly", "klavishi", "trenazhery"] },
+  { id: "digital", title: "Цифрова грамотність", icon: "💻", games: ["fajly", "klavishi", "trenazhery", "cg5final"] },
   { id: "art", title: "Цифрове мистецтво", icon: "🎨", games: ["rastr", "vektor", "pix"] },
   { id: "robo", title: "Робототехніка", icon: "🤖", games: ["robo"] },
 ];

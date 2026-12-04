@@ -449,3 +449,19 @@ body.ny-off #nysnow, body.ny-off #nygarland { display: none; }
 .devilcard { background: var(--card, #fff); border: 3px solid #c62828; border-radius: 20px; max-width: 620px; width: 100%; padding: 18px 20px; box-shadow: 0 0 40px rgba(220, 30, 30, .55); }
 .devilcard .dvsnake { display: flex; justify-content: center; margin: 4px 0 8px; }
 .devilcard .dvstep { font-weight: 800; color: #c62828; }
+/* ---------- тест на оцінку ---------- */
+.exam-card { max-width: 720px; }
+.exam-rules { padding-left: 20px; display: grid; gap: 6px; }
+.exam-grade { font: 800 64px/1 var(--f-head, sans-serif); color: var(--ink, #2b4acb); text-align: center; margin: 4px 0 8px; }
+.exam-final .exam-grade { color: #2e7d32; }
+.exam-top .exam-max { font-size: .85rem; color: var(--muted, #6b7280); margin: 2px 0 6px; }
+.exam-skip { margin-top: 10px; text-align: right; }
+.exam-q .opt.chosen { border-color: var(--ink, #2b4acb); background: var(--ink-soft, #e6efff); }
+.card.answered .exam-q { pointer-events: none; opacity: .85; }
+.feedback.exam-ok { background: var(--ink-soft, #e6efff); border-color: var(--ink, #2b4acb); }
+.feedback.exam-ok .verdict { color: var(--ink, #2b4acb); }
+.exam-input { width: 100%; box-sizing: border-box; margin-top: 10px; }
+.btn.armed, .link.armed { background: #c62828 !important; color: #fff !important; border-color: #c62828 !important; }
+.exam-retry { margin-top: 14px; }
+.game.exam-game { border-style: dashed; }
+.game.exam-game.done { border-color: #2e7d32; }

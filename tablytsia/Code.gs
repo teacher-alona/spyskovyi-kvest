@@ -7,7 +7,7 @@
  * Старий аркуш «Прогрес» сам перейменовується на «Прогрес: Списки».
  * Аркуш «Галерея»: ігри з пісочниці, які учні опублікували для інших. Зняти галочку «Показувати» — гру сховано.
  */
-const VERSION = "2026.12.02-17";
+const VERSION = "2026.12.04-18";
 const SPYSKY_SHEET = "Прогрес: Списки";
 const DATA_HEADER = "Дані гри (не змінювати)";
 
@@ -20,7 +20,7 @@ function doPost(e) {
   try { req = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: "bad_request" }); }
   // Замок лише для запису. Вхід, лідерборд і галерея тільки читають — їх обслуговуємо паралельно,
   // інакше коли весь клас входить одночасно, запити стоять у черзі й отримують «сервер зайнятий».
-  const writes = { save: 1, publish: 1, unpublish: 1 };
+  const writes = { save: 1, publish: 1, unpublish: 1, exam_start: 1, exam_finish: 1, exam_final: 1 };
   let lock = null;
   if (writes[req.action]) {
     lock = LockService.getScriptLock();
@@ -52,6 +52,7 @@ function doPost(e) {
     if (req.action === "publish") return out(publish(st, req));
     if (req.action === "unpublish") return out(unpublish(st, req.kind));
     if (req.action === "gallery") return out(gallery(st));
+    if (String(req.action || "").indexOf("exam_") === 0) return out(examAction(st, req));
     return out({ ok: false, error: "unknown_action" });
   } catch (err) {
     return out({ ok: false, error: "помилка таблиці: " + (err && err.message ? err.message : err) });
@@ -474,4 +475,57 @@ function roomAction(req) {
     }
     return { ok: false, error: "unknown_action" };
   } finally { lock.releaseLock(); }
+}
+
+
+// ---------- підсумкові тести на оцінку ----------
+// Аркуш «Підсумкові тести»: рядок на кожного учня й тест. Сервер сам рахує спроби, тож почати заново
+// без штрафу не вийде навіть з іншого комп'ютера. Кожна нова спроба (вихід і початок заново) — мінус 1 бал до максимуму.
+const EXAM_SHEET = "Підсумкові тести";
+const EXAM_HEAD = ["Логін", "Ім'я", "Клас", "Тест", "Оцінка", "Правильно", "Завдань", "Спроб", "Виходів (почато заново)", "Максимум", "Завершено остаточно", "Почато", "Оновлено", "Стан"];
+function examSheet() {
+  let sh = ss().getSheetByName(EXAM_SHEET);
+  if (!sh) {
+    sh = ss().insertSheet(EXAM_SHEET);
+    sh.getRange(1, 1, 1, EXAM_HEAD.length).setValues([EXAM_HEAD]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+    sh.getRange(1, 9).setNote("Скільки разів учень виходив з тесту й починав заново. Кожен такий вихід знижує максимальну оцінку на 1 бал.");
+  }
+  return sh;
+}
+function examRow(sh, login, test) {
+  const v = sh.getDataRange().getDisplayValues();
+  for (let i = 1; i < v.length; i++) if (norm(v[i][0]) === login && v[i][3] === test) return i + 1;
+  return 0;
+}
+function examRead(sh, r) {
+  if (!r) return { attempts: 0 };
+  try { return JSON.parse(sh.getRange(r, EXAM_HEAD.length).getValue()) || { attempts: 0 }; } catch (e) { return { attempts: 0 }; }
+}
+const examMax = attempts => Math.max(1, 12 - Math.max(0, attempts - 1));
+function examAction(st, req) {
+  const test = String(req.test || "").trim();
+  if (!/^[a-z0-9_-]{2,40}$/.test(test)) return { ok: false, error: "bad_test" };
+  const sh = examSheet(), r0 = examRow(sh, st.login, test), S = examRead(sh, r0);
+  const view = () => ({ ok: true, state: { attempts: S.attempts || 0, inProgress: !!S.inProgress, done: S.done || null, final: !!S.final, max: examMax(S.attempts || 0), nextMax: examMax((S.attempts || 0) + 1) } });
+  if (req.action === "exam_get") return view();
+  if (S.final) return Object.assign(view(), { ok: false, error: "final" });
+  if (req.action === "exam_start") {
+    S.attempts = (S.attempts || 0) + 1; S.inProgress = true; S.startedAt = S.startedAt || new Date().toISOString(); S.attemptAt = new Date().toISOString();
+  } else if (req.action === "exam_finish") {
+    if (!S.inProgress) return Object.assign(view(), { ok: false, error: "not_started" });
+    const total = Math.max(1, Math.min(200, Number(req.total) || 1)), score = Math.max(0, Math.min(total, Number(req.score) || 0));
+    const raw = Math.max(1, Math.round(score / total * 12)), max = examMax(S.attempts);
+    S.done = { score: score, total: total, raw: raw, grade: Math.min(raw, max), max: max, at: new Date().toISOString(), answers: String(req.answers || "").slice(0, 400) };
+    S.inProgress = false;
+  } else if (req.action === "exam_final") {
+    if (!S.done) return Object.assign(view(), { ok: false, error: "not_done" });
+    S.final = true; S.finalAt = new Date().toISOString();
+  } else return { ok: false, error: "unknown_action" };
+  const d = S.done || {};
+  const row = [st.login, st.name, st.cls, test, d.grade || "", d.score != null ? d.score : "", d.total || "", S.attempts || 0, Math.max(0, (S.attempts || 0) - 1),
+    examMax(S.attempts || 0), S.final ? "так" : (S.inProgress ? "проходить зараз" : (S.done ? "ні" : "")), S.startedAt || "", new Date(), JSON.stringify(S)];
+  const r = r0 || sh.getLastRow() + 1;
+  sh.getRange(r, 1, 1, row.length).setValues([row]);
+  return view();
 }

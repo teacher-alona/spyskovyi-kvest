@@ -49,6 +49,10 @@ function renderHome() {
   <div class="games"${cat || !cats.length ? "" : " hidden"}>
     ${(cat ? cat.list : games).length ? (cat ? cat.list : games).map(g => {
       // настільна гра — без зірок і рівнів
+      // тест на оцінку: показуємо результат з профілю
+      if (g.exam) { const x = (KV.profile().exams || {})[g.id];
+        const st = !x ? "📝 Тест на оцінку · одна спроба" : x.final ? `✅ Пройдено, оцінка ${x.grade}` : x.grade ? `Оцінка ${x.grade} · ще не завершено остаточно` : x.inProgress ? "⚠️ Тест перервано" : "📝 Тест на оцінку · одна спроба";
+        return `<a class="game exam-game${x && x.final ? " done" : ""}" href="${g.path}"><span class="gsub">${esc(g.sub)}</span><h3>${esc(g.title)}</h3><span class="gstat">${st}</span></a>`; }
       if (g.tool) return `<a class="game" href="${g.path}"><span class="gsub">${esc(g.sub)}</span><h3>${esc(g.title)}</h3><span class="gstat">🖌 ${esc(g.tool)}</span></a>`;
       if (g.board) return `<a class="game" href="${g.path}"><span class="gsub">${esc(g.sub)}</span><h3>${esc(g.title)}</h3><span class="gstat">🎲 ${esc(g.board)}</span></a>`;
       const d = KV.gameData(g.id), s = sum(d.stars), att = sum(d.attempts);
