@@ -47,6 +47,7 @@ function confirm2(btn, askText, fn) {
 // ---------- головний екран тесту ----------
 function shell(inner) {
   KV.leaveFullscreen();
+  const lv = document.getElementById("examleave"); if (lv) lv.hidden = true;
   document.body.classList.remove("is-play"); document.body.classList.add("is-map");
   app.innerHTML = `<div class="topnav"><a class="link" href="${backHref}">← ${CAT ? esc(CAT.title) : "Усі ігри"}</a>${KV.whoami()}</div>
     <div class="eyebrow">${esc(E.eyebrow)}</div><h1>${esc(E.title)}</h1>${inner}`;
@@ -63,13 +64,13 @@ async function home() {
       <li>Тест на <b>оцінку від 1 до 12</b> — її поставлять у щоденник. Теми: ${esc(E.topics)}.</li>
       <li>${n} завдань. На кожне — <b>одна відповідь</b>; правильно чи ні, тест не підказує.</li>
       <li>Якщо не знаєш, натисни «Пропустити» — завдання зарахується як неправильне.</li>
-      <li>Пройти тест можна <b>один раз</b>. Якщо вийти з тесту й почати його заново, максимальна оцінка стане на <b>1 бал менша</b>.</li>
+      <li>Пройти тест можна <b>один раз</b>. <b>Кожен вихід з тесту</b> — мінус 1 бал до максимальної оцінки: якщо вийти й почати заново, перейти на іншу вкладку чи в інший застосунок або вийти з повноекранного режиму.</li>
       <li>Наприкінці натисни «Завершити тест остаточно».</li>
     </ul>`;
   if (S.final) {
     shell(`<div class="card exam-card exam-final"><div class="exam-grade">${S.done.grade}</div>
       <h2>Тест завершено остаточно</h2>
-      <p>Оцінка: <b>${S.done.grade}</b>. Правильних відповідей: ${S.done.score} з ${S.done.total}.${S.attempts > 1 ? ` Виходів з тесту: ${S.attempts - 1}.` : ""}</p>
+      <p>Оцінка: <b>${S.done.grade}</b>. Правильних відповідей: ${S.done.score} з ${S.done.total}.${S.exits ? ` Виходів з тесту: ${S.exits}.` : ""}</p>
       <p class="status">Перепройти тест уже не можна.</p>
       <div class="row"><a class="btn" href="${backHref}">До каталогу</a></div></div>`);
     return;
@@ -93,7 +94,7 @@ async function start() {
   const r = await server("exam_start");
   busy = false;
   if (!r || !r.ok) { home(); KV.toast(errText(r)); return; }
-  run = { items: E.items.map(resolve), idx: 0, res: [], st: {} };
+  run = { items: E.items.map(resolve), idx: 0, res: [], st: {} }; finishing = false; lastLeave = 0;
   try { localStorage.removeItem("kv-exam-" + E.id); } catch (e) {}
   document.body.classList.remove("is-map"); document.body.classList.add("is-play");
   renderItem();
@@ -112,7 +113,7 @@ function frame(it, body) {
     <div class="actions" id="acts"></div>
     <div class="exam-skip"><button class="link" id="skip">Не знаю — пропустити</button></div>
   </section>`;
-  confirm2($("#quit"), `Точно вийти? Почати знову можна буде лише з максимумом ${state.nextMax}`, () => { run = null; home(); });
+  confirm2($("#quit"), `Точно вийти? Почати знову можна буде лише з максимумом ${state.nextMax}`, () => { run = null; KV.leaveFullscreen(); home(); });
   $("#skip").onclick = () => { record(false); next(); };
 }
 // відповідь на завдання: рахуємо лише першу
@@ -179,8 +180,34 @@ function rOutput(it) {
   $("#ans").focus();
 }
 
+// ---------- вихід з вікна тесту: інша вкладка, інший застосунок, вихід з повноекранного режиму — мінус 1 бал ----------
+let lastLeave = 0, finishing = false;
+KV.leave.configure({
+  isActive: () => !!run && !finishing,
+  onPenalty: async (reason, n, t, wasOpen) => {
+    if (!run || finishing) return;
+    const now = Date.now(); if (now - lastLeave < 2500) return;   // одна дія (Alt + Tab, Esc) — один вихід
+    lastLeave = now;
+    leaveCard(reason, null);
+    const r = await server("exam_leave", { reason });
+    if (r && r.ok) { leaveCard(reason, state.max); const m = $(".exam-max b"); if (m) m.textContent = state.max; }
+    else leaveCard(reason, -1);
+  },
+});
+function leaveCard(reason, max) {
+  let g = document.getElementById("examleave");
+  if (!g) { g = document.createElement("div"); g.id = "examleave"; g.className = "devilbox"; g.setAttribute("role", "alertdialog"); document.body.appendChild(g); }
+  const what = reason === "fullscreen" ? "Ти вийшов(-ла) з повноекранного режиму." : "Ти переходив(-ла) на іншу вкладку чи в інший застосунок.";
+  g.innerHTML = `<div class="devilcard exam-leave"><h2>Вихід з тесту</h2><p>${what} Це рахується як вихід з тесту: <b>мінус 1 бал</b> до максимальної оцінки.</p>
+    <p>${max == null ? "Записую…" : max < 0 ? "Не вдалося записати вихід у таблицю (немає зв'язку), але вчителька однаково бачить усі виходи." : `Тепер максимальна оцінка: <b>${max}</b>.`}</p>
+    <div class="row"><button class="btn" id="leave-back">Повернутися до тесту</button></div></div>`;
+  g.hidden = false;
+  document.getElementById("leave-back").onclick = () => { g.hidden = true; KV.goFullscreen(); };
+}
+
 // ---------- кінець: оцінка ----------
 async function finish() {
+  finishing = true;
   const score = run.res.filter(Boolean).length, total = run.items.length, answers = run.res.map(x => x ? 1 : 0).join("");
   try { localStorage.setItem("kv-exam-" + E.id, JSON.stringify({ score, total, answers })); } catch (e) {}
   app.innerHTML = `<div class="center"><p class="status">Рахую оцінку…</p></div>`;
@@ -199,7 +226,7 @@ function result() {
   const S = state, d = S.done;
   shell(`<div class="card exam-card"><div class="exam-grade">${d.grade}</div>
     <h2>Твоя оцінка: ${d.grade}</h2>
-    <p>Правильних відповідей: <b>${d.score} з ${d.total}</b>.${d.raw > d.grade ? ` За відповіді виходило ${d.raw}, але через виходи з тесту максимум був ${d.max}.` : ""}</p>
+    <p>Правильних відповідей: <b>${d.score} з ${d.total}</b>.${d.raw > d.grade ? ` За відповіді виходило ${d.raw}, але через виходи з тесту (${S.exits}) максимум був ${d.max}.` : S.exits ? ` Виходів з тесту: ${S.exits}.` : ""}</p>
     <p>Щоб оцінка зарахувалася, натисни <b>«Завершити тест остаточно»</b>. Після цього перепройти тест уже не можна.</p>
     <div class="row"><button class="btn" id="fin">Завершити тест остаточно</button></div>
     <p class="status exam-retry">Можна й пройти тест заново, але це як вихід з тесту: максимальна оцінка стане ${S.nextMax}. <button class="link" id="retry">Пройти заново</button></p></div>`);
