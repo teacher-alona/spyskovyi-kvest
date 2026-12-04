@@ -46,6 +46,7 @@ function confirm2(btn, askText, fn) {
 
 // ---------- головний екран тесту ----------
 function shell(inner) {
+  KV.leaveFullscreen();
   document.body.classList.remove("is-play"); document.body.classList.add("is-map");
   app.innerHTML = `<div class="topnav"><a class="link" href="${backHref}">← ${CAT ? esc(CAT.title) : "Усі ігри"}</a>${KV.whoami()}</div>
     <div class="eyebrow">${esc(E.eyebrow)}</div><h1>${esc(E.title)}</h1>${inner}`;
@@ -88,6 +89,7 @@ async function home() {
 // ---------- проходження ----------
 async function start() {
   if (busy) return; busy = true;
+  KV.goFullscreen();   // як і рівні в іграх — на весь екран (просимо одразу після кліку, поки браузер дозволяє)
   const r = await server("exam_start");
   busy = false;
   if (!r || !r.ok) { home(); KV.toast(errText(r)); return; }
