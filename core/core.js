@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.06-100";
+const VERSION = "2026.12.06-101";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -1030,7 +1030,7 @@ document.addEventListener("fullscreenchange", () => {
 });
 // ---------- інструменти розробника (F12) під час рівня чи тесту ----------
 // Комбінації, що відкривають їх, і пункт «Перевірити» в меню правої кнопки не працюють, поки йде рівень.
-// Якщо інструменти все ж відкрили (вікно сторінки помітно зменшилося збоку чи знизу) — це вихід, як перехід на іншу вкладку.
+// Зміну розміру вікна НЕ рахуємо виходом: діти на телефонах збільшують сторінку, щоб роздивитися дрібне.
 window.addEventListener("keydown", e => {
   if (!leaveCfg.isActive()) return;
   const k = (e.key || "").toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -1039,15 +1039,6 @@ window.addEventListener("keydown", e => {
   }
 }, true);
 window.addEventListener("contextmenu", e => { if (leaveCfg.isActive()) e.preventDefault(); }, true);
-let devBase = null, devHits = 0, devOpen = false;
-setInterval(() => {
-  if (!leaveCfg.isActive() || document.hidden) { devBase = null; devHits = 0; devOpen = false; return; }
-  const dw = window.outerWidth - window.innerWidth, dh = window.outerHeight - window.innerHeight;
-  if (!devBase) { devBase = { dw, dh }; return; }
-  const grew = dw - devBase.dw > 160 || dh - devBase.dh > 160;
-  if (grew && !devOpen) { if (++devHits >= 2) { devOpen = true; leaveCfg.onPenalty("devtools", 1, 0, guardOpen); } }
-  else if (!grew) { devHits = 0; if (devOpen) { devOpen = false; devBase = { dw, dh }; } }
-}, 700);
 // o: { reason, lost, time, hearts, max }
 function showGuard(o) {
   guardOpen = true;
