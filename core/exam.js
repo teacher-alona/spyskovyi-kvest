@@ -197,7 +197,7 @@ KV.leave.configure({
 function leaveCard(reason, max) {
   let g = document.getElementById("examleave");
   if (!g) { g = document.createElement("div"); g.id = "examleave"; g.className = "devilbox"; g.setAttribute("role", "alertdialog"); document.body.appendChild(g); }
-  const what = reason === "fullscreen" ? "Ти вийшов(-ла) з повноекранного режиму." : "Ти переходив(-ла) на іншу вкладку чи в інший застосунок.";
+  const what = reason === "fullscreen" ? "Ти вийшов(-ла) з повноекранного режиму." : reason === "devtools" ? "Ти відкрив(-ла) інструменти розробника (F12)." : "Ти переходив(-ла) на іншу вкладку чи в інший застосунок.";
   g.innerHTML = `<div class="devilcard exam-leave"><h2>Вихід з тесту</h2><p>${what} Це рахується як вихід з тесту: <b>мінус 1 бал</b> до максимальної оцінки.</p>
     <p>${max == null ? "Записую…" : max < 0 ? "Не вдалося записати вихід у таблицю (немає зв'язку), але вчителька однаково бачить усі виходи." : `Тепер максимальна оцінка: <b>${max}</b>.`}</p>
     <div class="row"><button class="btn" id="leave-back">Повернутися до тесту</button></div></div>`;

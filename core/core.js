@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.04-99";
+const VERSION = "2026.12.06-100";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -930,7 +930,8 @@ function renderWardrobe(back, backLabel) {
   app().innerHTML = `<div class="center wardrobe">
     <button class="link" id="back">← ${esc(backLabel || "Назад")}</button>
     <h2>Гардероб</h2>
-    <div class="pet">${snakeSVG({ len: maxHearts(), cls: "big" })}
+    <aside class="wpreview" aria-label="Твоя змійка">${snakeSVG({ len: maxHearts(), cls: "big" })}<div class="wpname">${esc(p.name)}</div><div class="status">Байтів: <b>${left}</b></div></aside>
+    <div class="pet">
       <div class="petinfo"><label class="answer-label" for="petname">Ім'я змійки</label>
       <input type="text" id="petname" maxlength="16" value="${esc(p.name)}" autocomplete="off">
       <div class="status">У тебе ★ ${total} з ${maxAll} в усіх іграх. Більше зірок — більше скінів.</div>
@@ -1027,12 +1028,32 @@ document.addEventListener("fullscreenchange", () => {
   wasFull = false;
   if (leaveCfg.isActive()) leaveCfg.onPenalty("fullscreen", 1, 0, guardOpen);
 });
+// ---------- інструменти розробника (F12) під час рівня чи тесту ----------
+// Комбінації, що відкривають їх, і пункт «Перевірити» в меню правої кнопки не працюють, поки йде рівень.
+// Якщо інструменти все ж відкрили (вікно сторінки помітно зменшилося збоку чи знизу) — це вихід, як перехід на іншу вкладку.
+window.addEventListener("keydown", e => {
+  if (!leaveCfg.isActive()) return;
+  const k = (e.key || "").toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (e.key === "F12" || (mod && (e.shiftKey || e.altKey) && ["i", "j", "c", "ш", "о", "с"].includes(k)) || (mod && ["u", "г"].includes(k) && !e.shiftKey)) {
+    e.preventDefault(); e.stopPropagation(); toast("Інструменти розробника під час рівня вимкнені 🙂");
+  }
+}, true);
+window.addEventListener("contextmenu", e => { if (leaveCfg.isActive()) e.preventDefault(); }, true);
+let devBase = null, devHits = 0, devOpen = false;
+setInterval(() => {
+  if (!leaveCfg.isActive() || document.hidden) { devBase = null; devHits = 0; devOpen = false; return; }
+  const dw = window.outerWidth - window.innerWidth, dh = window.outerHeight - window.innerHeight;
+  if (!devBase) { devBase = { dw, dh }; return; }
+  const grew = dw - devBase.dw > 160 || dh - devBase.dh > 160;
+  if (grew && !devOpen) { if (++devHits >= 2) { devOpen = true; leaveCfg.onPenalty("devtools", 1, 0, guardOpen); } }
+  else if (!grew) { devHits = 0; if (devOpen) { devOpen = false; devBase = { dw, dh }; } }
+}, 700);
 // o: { reason, lost, time, hearts, max }
 function showGuard(o) {
   guardOpen = true;
   let g = document.getElementById("guard");
   if (!g) { g = document.createElement("div"); g.id = "guard"; g.setAttribute("role", "alertdialog"); g.setAttribute("aria-modal", "true"); document.body.appendChild(g); }
-  const what = o.reason === "fullscreen" ? "Ти вийшов(-ла) з повноекранного режиму." : "Ти переходив(-ла) на іншу вкладку чи в інший застосунок.";
+  const what = o.reason === "fullscreen" ? "Ти вийшов(-ла) з повноекранного режиму." : o.reason === "devtools" ? "Ти відкрив(-ла) інструменти розробника (F12)." : "Ти переходив(-ла) на іншу вкладку чи в інший застосунок.";
   const lost = o.lost || 1, tm = o.time || 0;
   const word = lost === 1 ? "сегмент" : lost < 5 ? "сегменти" : "сегментів";
   g.innerHTML = `<div class="guardcard">
