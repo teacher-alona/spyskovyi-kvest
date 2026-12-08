@@ -448,7 +448,7 @@ function frame(it, body) {
     <div class="actions" id="acts"></div>
   </section>`;
   // вихід з рівня посеред гри — рахуємо для диявола (10 виходів — і він прийде)
-  app.querySelector("#quit").onclick = () => { if (run && !run.over) KV.devilQuit(GAME_INFO.id + ":" + LEVELS[run.li].id); renderMap(); };
+  app.querySelector("#quit").onclick = () => { if (run && !run.over) KV.devilQuit(GI.id + ":" + LEVELS[run.li].id); renderMap(); };
 }
 const $ = s => app.querySelector(s);
 function feedback(good, title, text, extra) {
