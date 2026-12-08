@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.08-103";
+const VERSION = "2026.12.08-104";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -900,6 +900,31 @@ function snakeSVG(o) {
 // ---------- гардероб (спільний для всіх ігор) ----------
 let pendingBuy = null; // перший клік по товару — «натисни ще раз», другий — купівля
 let paintTarget = "all"; // що фарбуємо: "all" — усю змійку, "h" — голову, 0..N-1 — блок
+// права колонка гардероба: що зараз вдягнуто (із кнопкою «зняти»), зірки й байти та швидкий перехід до розділів
+function wardSide(wr, pv, back, backLabel) {
+  if (!wr || !pv) return;
+  const p = store.profile, nm = (list, id) => (list.find(x => x.id === id) || {}).name;
+  const accs = String(p.acc || "none").split(",").filter(a => a && a !== "none");
+  const worn = [
+    ["Забарвлення", Object.keys(p.mix || {}).length ? "Мікс блоків" : nm(SKINS, p.skin)],
+    ["Голова", nm(HEADS, p.head)], ["Форма", nm(SHAPES, p.shape)],
+    ["Фон", p.bg && p.bg !== "none" ? nm(BGS, p.bg) : ""], ["Анімація", p.anim && p.anim !== "none" ? nm(ANIMS, p.anim) : ""],
+  ].filter(x => x[1]);
+  const heads = [...wr.querySelectorAll(":scope > h3, :scope > .nysec > h3")];
+  heads.forEach((h, i) => { h.id = "wsec" + i; });
+  const stars = totalStars();
+  pv.insertAdjacentHTML("beforeend", `
+    <div class="wpstats"><span>★ ${stars}</span><span>${bytesLeft()} ${bytesWord(bytesLeft())}</span></div>
+    <div class="wpblock"><div class="wph">Зараз на змійці</div>
+      <ul class="wpworn">${worn.map(([k, v]) => `<li><span class="muted">${k}</span> ${esc(v)}</li>`).join("")}
+      ${accs.map(a => `<li class="wpacc"><span>${esc(nm(ACCS, a) || a)}</span><button class="wpx" data-take="${esc(a)}" title="Зняти">✕</button></li>`).join("") || `<li class="muted">Аксесуарів немає</li>`}</ul></div>
+    <div class="wpblock wpnav"><div class="wph">Розділи</div>${heads.map((h, i) => `<button class="wpjump" data-to="wsec${i}">${esc(h.textContent.trim())}</button>`).join("")}</div>`);
+  pv.querySelectorAll("[data-take]").forEach(b => b.onclick = () => {
+    const l = accs.filter(a => a !== b.dataset.take); p.acc = l.length ? l.join(",") : "none";
+    const y = scrollY; save("profile"); scheduleSync(); renderWardrobe(back, backLabel); scrollTo(0, y);
+  });
+  pv.querySelectorAll("[data-to]").forEach(b => b.onclick = () => { const h = document.getElementById(b.dataset.to); if (h) scrollTo({ top: h.getBoundingClientRect().top + scrollY - 12, behavior: "smooth" }); });
+}
 function renderWardrobe(back, backLabel) {
   const total = totalStars(), maxAll = GAMES.reduce((s, g) => s + g.max, 0), p = store.profile, left = bytesLeft();
   const tile = (x, kind) => {
@@ -930,7 +955,7 @@ function renderWardrobe(back, backLabel) {
   app().innerHTML = `<div class="center wardrobe">
     <button class="link" id="back">← ${esc(backLabel || "Назад")}</button>
     <h2>Гардероб</h2>
-    <aside class="wpreview" aria-label="Твоя змійка">${snakeSVG({ len: maxHearts(), cls: "big" })}<div class="wpname">${esc(p.name)}</div><div class="status">Байтів: <b>${left}</b></div></aside>
+    <aside class="wpreview" aria-label="Твоя змійка">${snakeSVG({ len: maxHearts(), cls: "big" })}<div class="wpname">${esc(p.name)}</div><div class="status wpbytes">Байтів: <b>${left}</b></div></aside>
     <div class="pet">
       <div class="petinfo"><label class="answer-label" for="petname">Ім'я змійки</label>
       <input type="text" id="petname" maxlength="16" value="${esc(p.name)}" autocomplete="off">
@@ -962,7 +987,7 @@ function renderWardrobe(back, backLabel) {
     <div class="wgrid">${tile(EXTRA, "extra")}${SETS.filter(x => !x.ny).map(x => tile(x, "set")).join("")}${SKINS.filter(x => x.price && !x.ny).map(x => tile(x, "skin")).join("")}${ACCS.filter(x => x.price && !x.ny).map(x => tile(x, "acc")).join("")}</div>
   </div>`;
   // змійка праворуч займає стільки рядків, скільки є розділів — без порожніх рядків унизу
-  { const wr = app().querySelector(".wardrobe"), pv = wr && wr.querySelector(".wpreview"); if (pv) pv.style.gridRow = `1 / span ${Math.max(1, wr.children.length - 1)}`; }
+  { const wr = app().querySelector(".wardrobe"), pv = wr && wr.querySelector(".wpreview"); if (pv) pv.style.gridRow = `1 / span ${Math.max(1, wr.children.length - 1)}`; wardSide(wr, pv, back, backLabel); }
   $("#back").onclick = back;
   $("#petname").addEventListener("change", e => { p.name = e.target.value.trim().slice(0, 16) || "Пітоша"; p.nameAt = Date.now(); save("profile"); renderWardrobe(back, backLabel); });
   app().querySelectorAll(".wtile").forEach(b => b.onclick = () => {
