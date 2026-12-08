@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.08-102";
+const VERSION = "2026.12.08-103";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -961,6 +961,8 @@ function renderWardrobe(back, backLabel) {
     <p class="status">«Шостий сегмент» — це одне додаткове життя на кожному рівні. Купити його можна лише один раз.</p>
     <div class="wgrid">${tile(EXTRA, "extra")}${SETS.filter(x => !x.ny).map(x => tile(x, "set")).join("")}${SKINS.filter(x => x.price && !x.ny).map(x => tile(x, "skin")).join("")}${ACCS.filter(x => x.price && !x.ny).map(x => tile(x, "acc")).join("")}</div>
   </div>`;
+  // змійка праворуч займає стільки рядків, скільки є розділів — без порожніх рядків унизу
+  { const wr = app().querySelector(".wardrobe"), pv = wr && wr.querySelector(".wpreview"); if (pv) pv.style.gridRow = `1 / span ${Math.max(1, wr.children.length - 1)}`; }
   $("#back").onclick = back;
   $("#petname").addEventListener("change", e => { p.name = e.target.value.trim().slice(0, 16) || "Пітоша"; p.nameAt = Date.now(); save("profile"); renderWardrobe(back, backLabel); });
   app().querySelectorAll(".wtile").forEach(b => b.onclick = () => {

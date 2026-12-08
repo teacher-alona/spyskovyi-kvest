@@ -468,13 +468,13 @@ body.ny-off #nysnow, body.ny-off #nygarland { display: none; }
 /* гардероб: змійка завжди перед очима — праворуч (широкий екран) або закріплена вгорі (вузький) */
 .wardrobe { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 24px; align-items: start; }
 .wardrobe > * { grid-column: 1; }
-.wardrobe > .wpreview { grid-column: 2; grid-row: 1 / span 60; position: sticky; top: 40px; align-self: start;
+.wardrobe > .wpreview { grid-column: 2; grid-row: 1 / span 20; position: sticky; top: 40px; align-self: start;
   background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 6px; justify-items: center; text-align: center; z-index: 5; }
 .wpreview .snake.big { width: 100%; max-width: 270px; }
 .wpname { font-family: var(--f-hand); font-size: 1.8rem; line-height: 1; color: var(--ink); }
 @media (max-width: 900px) {
   .wardrobe { grid-template-columns: minmax(0, 1fr); }
-  .wardrobe > .wpreview { grid-column: 1; grid-row: auto; top: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 10px; border-radius: 0 0 14px 14px; box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+  .wardrobe > .wpreview { grid-column: 1; grid-row: auto !important; top: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 10px; border-radius: 0 0 14px 14px; box-shadow: 0 6px 16px rgba(0,0,0,.12); }
   .wpreview .snake.big { max-width: 200px; }
   .wpreview .wpname { display: none; }
 }
