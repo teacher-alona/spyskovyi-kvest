@@ -7,7 +7,7 @@
  * Старий аркуш «Прогрес» сам перейменовується на «Прогрес: Списки».
  * Аркуш «Галерея»: ігри з пісочниці, які учні опублікували для інших. Зняти галочку «Показувати» — гру сховано.
  */
-const VERSION = "2026.12.04-19";
+const VERSION = "2026.12.09-20";
 const SPYSKY_SHEET = "Прогрес: Списки";
 const DATA_HEADER = "Дані гри (не змінювати)";
 
@@ -29,8 +29,12 @@ function doPost(e) {
   try {
     // настільна гра: часті короткі запити — окремо, через швидку пам'ять скрипта (CacheService)
     if (String(req.action || "").indexOf("room_") === 0) return out(roomAction(req));
+    // захист від підбору PIN: після 8 невдалих спроб вхід під цим логіном блокується на 15 хвилин
+    const fkey = "fail:" + norm(req.login || "");
+    const fails = Number(CacheService.getScriptCache().get(fkey) || 0);
+    if (fails >= 8) return out({ ok: false, error: "too_many" });
     const st = findStudent(req.login, req.pin);
-    if (!st) return out({ ok: false, error: "auth" });
+    if (!st) { CacheService.getScriptCache().put(fkey, String(fails + 1), 900); return out({ ok: false, error: "auth" }); }
 
     if (req.action === "login") {
       const res = { ok: true, v: 2, version: VERSION, name: st.name, cls: st.cls, access: accessFor(st.cls, req.games || []), profile: readProfile(st.login), games: {} };
@@ -526,6 +530,11 @@ function examAction(st, req) {
   } else if (req.action === "exam_finish") {
     if (!S.inProgress) return Object.assign(view(), { ok: false, error: "not_started" });
     const total = Math.max(1, Math.min(200, Number(req.total) || 1)), score = Math.max(0, Math.min(total, Number(req.score) || 0));
+    // перевірка правдоподібності: рядок відповідей має збігатися з балом, а на кожне завдання — хоча б 4 секунди
+    const ans = String(req.answers || "");
+    if (ans.length !== total || ans.split("").filter(c => c === "1").length !== score) return Object.assign(view(), { ok: false, error: "bad_result" });
+    const secs = (Date.now() - new Date(S.attemptAt || 0).getTime()) / 1000;
+    if (secs < total * 4) { S.suspicious = (S.suspicious || 0) + 1; S.leaveLog = (S.leaveLog || []).concat(["too_fast " + Math.round(secs) + "s " + new Date().toISOString()]).slice(-30); }
     const raw = Math.max(1, Math.round(score / total * 12)), max = examMax(S);
     S.done = { score: score, total: total, raw: raw, grade: Math.min(raw, max), max: max, at: new Date().toISOString(), answers: String(req.answers || "").slice(0, 400) };
     S.inProgress = false;
@@ -535,7 +544,7 @@ function examAction(st, req) {
   } else return { ok: false, error: "unknown_action" };
   const d = S.done || {};
   const row = [st.login, st.name, st.cls, test, d.grade || "", d.score != null ? d.score : "", d.total || "", S.attempts || 0, examExits(S),
-    examMax(S), S.final ? "так" : (S.inProgress ? "проходить зараз" : (S.done ? "ні" : "")), S.startedAt || "", new Date(), JSON.stringify(S)];
+    examMax(S), (S.final ? "так" : (S.inProgress ? "проходить зараз" : (S.done ? "ні" : ""))) + (S.suspicious ? " ⚠️ відповіді надіслано підозріло швидко" : ""), S.startedAt || "", new Date(), JSON.stringify(S)];
   const r = r0 || sh.getLastRow() + 1;
   sh.getRange(r, 1, 1, row.length).setValues([row]);
   return view();

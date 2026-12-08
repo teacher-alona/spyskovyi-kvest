@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.08-104";
+const VERSION = "2026.12.09-105";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -316,7 +316,7 @@ function renderLogin(msg) {
     $("#lgo").disabled = true; $("#lmsg").textContent = "Перевіряю…";
     try {
       const r = await apiRetry(loginBody(login, pin), () => { $("#lmsg").textContent = "Багато учнів входять одночасно. Пробую ще раз…"; });
-      if (!r.ok) { $("#lgo").disabled = false; $("#lmsg").textContent = r.error === "auth" || !r.error ? "Невірний логін або PIN. Перевір і спробуй ще раз." : r.error === "сервер зайнятий" ? "Зараз дуже багато учнів входять одночасно. Зачекай хвилинку і натисни «Увійти» ще раз." : "Таблиця відповіла помилкою: " + r.error; return; }
+      if (!r.ok) { $("#lgo").disabled = false; $("#lmsg").textContent = r.error === "too_many" ? "Забагато невдалих спроб. Вхід під цим логіном заблоковано на 15 хвилин — якщо забув PIN, спитай у вчительки." : r.error === "auth" || !r.error ? "Невірний логін або PIN. Перевір і спробуй ще раз." : r.error === "сервер зайнятий" ? "Зараз дуже багато учнів входять одночасно. Зачекай хвилинку і натисни «Увійти» ще раз." : "Таблиця відповіла помилкою: " + r.error; return; }
       session = { login, pin, name: r.name, cls: r.cls };
       lsSet(SKEY, session);
       access = r.access || null; lsSet("kv-access", access);
