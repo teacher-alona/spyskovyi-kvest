@@ -115,6 +115,7 @@ function frame(it, body) {
   </section>`;
   confirm2($("#quit"), `Точно вийти? Почати знову можна буде лише з максимумом ${state.nextMax}`, () => { run = null; KV.leaveFullscreen(); home(); });
   $("#skip").onclick = () => { record(false); next(); };
+  if (window.KV_HONEST) KV_HONEST($("#card"));
 }
 // відповідь на завдання: рахуємо лише першу
 function record(ok) {

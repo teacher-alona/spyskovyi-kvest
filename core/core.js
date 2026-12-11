@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.10-106";
+const VERSION = "2026.12.11-107";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -1144,13 +1144,19 @@ function nyToggle() { store.profile.nyOff = !store.profile.nyOff; save("profile"
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", nyDecor); else nyDecor();
 })();
 
-// ---------- нагадування про чесність: унизу кожної сторінки ----------
-(function honestNote() {
-  const add = () => {
-    if (document.querySelector(".honest")) return;
-    const p = document.createElement("p"); p.className = "honest";
-    p.textContent = "Виконуй усі завдання самостійно: без сторонньої допомоги і без використання ШІ. Зірки й байти мають показувати саме твої знання.";
-    document.body.appendChild(p);
-  };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
-})();
+// ---------- нагадування про чесність: маленька зноска в кожному завданні ----------
+// Ставимо після умови (разом з її кодом чи малюнком) — перед варіантами відповіді чи полем для неї.
+window.KV_HONEST = function (card) {
+  if (!card || card.querySelector(".honest")) return;
+  const note = document.createElement("p"); note.className = "honest";
+  note.textContent = "Виконуй завдання самостійно: без сторонньої допомоги й без ШІ. Зірки й байти мають показувати саме твої знання.";
+  const STATIC = "pre, .code, .gbox, .flowbox, .files, figure, img, .tree, .codebox";
+  let at = card.querySelector(".q");
+  if (at) {
+    while (at.nextElementSibling && at.nextElementSibling.matches(STATIC)) at = at.nextElementSibling;
+    at.after(note); return;
+  }
+  const inter = card.querySelector(".options, .answer-input, textarea, .editor, .vkb, .bins, .pool, .fpool, .board, canvas");
+  if (inter) { inter.before(note); return; }
+  const fb = card.querySelector("#fb"); if (fb) fb.before(note); else card.appendChild(note);
+};
