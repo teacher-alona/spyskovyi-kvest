@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.11-107";
+const VERSION = "2026.12.14-108";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -489,6 +489,20 @@ const SKINS = [
   { id: "nygift", name: "Подарунок", ny: true, price: 35, rx: 3, col: i => ["#e53935", "#1e88e5", "#43a047", "#8e44ad", "#f39c12"][i % 5], idx: "#fff", head: "#e53935", headRx: 6,
     seg: (x, y) => `<rect x="${x + 14}" y="${y - 11}" width="4" height="22" fill="#ffd43b"/><rect x="${x}" y="${y - 8}" width="22" height="4" fill="#ffd43b"/>`,
     headDeco: (hx, hy, acc) => `<rect x="${hx + 4}" y="${hy - 14}" width="4" height="28" fill="#ffd43b"/>` + (String(acc).split(",").some(a => SLOT[a] === "hat") ? "" : `<path d="M${hx + 17} ${hy - 14} q-11 -10 -12 -2 q1 5 12 2 Z M${hx + 17} ${hy - 14} q11 -10 12 -2 q-1 5 -12 2 Z" fill="#ffd43b" stroke="#c79a12" stroke-width="1"/><circle cx="${hx + 17}" cy="${hy - 14}" r="2.4" fill="#f2b705"/>`) },
+  { id: "santa", name: "Санта Клаус", ny: true, price: 35, col: () => "#d32f2f", idx: "#fff", head: "#f5c6a5", headStroke: "#d9a27f",
+    seg: (x, y, i) => `<rect x="${x}" y="${y + 7.5}" width="22" height="3.5" fill="#fff"/><rect x="${x}" y="${y + 4}" width="22" height="3.5" fill="#222"/>${i % 2 ? "" : `<rect x="${x + 15}" y="${y + 3.2}" width="5" height="5" rx=".8" fill="none" stroke="#ffcc33" stroke-width="1.3"/>`}<rect x="${x}" y="${y - 11}" width="22" height="3" fill="#fff" opacity=".9"/>`,
+    headDeco: (hx, hy, acc) => {
+      const hat = String(acc).split(",").some(a => SLOT[a] === "hat") ? "" : `<path d="M${hx + 3} ${hy - 12} Q${hx + 10} ${hy - 32} ${hx + 25} ${hy - 29} Q${hx + 34} ${hy - 27} ${hx + 39} ${hy - 19} L${hx + 31} ${hy - 12} Z" fill="#d32f2f" stroke="#9a1b1b" stroke-width="1.2" stroke-linejoin="round"/><rect x="${hx}" y="${hy - 15}" width="35" height="6.5" rx="3.2" fill="#fff" stroke="#dfe3e8"/><circle cx="${hx + 39}" cy="${hy - 19}" r="4.2" fill="#fff" stroke="#dfe3e8"/>`;
+      return hat + `<g fill="#fff" stroke="#dfe3e8" stroke-width="1">${[[9, 9, 4.5], [14, 13, 5.5], [21, 15, 6], [28, 13, 5.5], [33, 9, 4.5], [18, 19, 4.5], [25, 19, 4.3]].map(([dx, dy, r]) => `<circle cx="${hx + dx}" cy="${hy + dy}" r="${r}"/>`).join("")}</g><path d="M${hx + 21} ${hy + 5} q-5 -3 -9 1 q4 3 9 -1 q5 -3 9 1 q-4 3 -9 -1 Z" fill="#fff" stroke="#dfe3e8"/><circle cx="${hx + 30}" cy="${hy + 1}" r="2.6" fill="#f08a8a"/>`;
+    } },
+  { id: "krampus", name: "Крампус", ny: true, price: 35, col: i => mix("#2a1d17", "#4a3326", i / N), idx: "#e8d5c4", head: "#2e1f19", headStroke: "#120b08",
+    seg: (x, y, i) => `<path d="M${x + 2} ${y - 9} l2 4 2 -4 M${x + 10} ${y - 9} l2 4 2 -4 M${x + 17} ${y - 9} l2 4 2 -4 M${x + 4} ${y + 9} l2 -4 2 4 M${x + 13} ${y + 9} l2 -4 2 4" stroke="#6b4c3a" stroke-width="1.1" fill="none"/>${i % 2 ? `<ellipse cx="${x + 5}" cy="${y + 7}" rx="3" ry="1.9" fill="none" stroke="#9aa3ad" stroke-width="1.3"/><ellipse cx="${x + 11}" cy="${y + 7}" rx="3" ry="1.9" fill="none" stroke="#b9c1ca" stroke-width="1.3"/><ellipse cx="${x + 17}" cy="${y + 7}" rx="3" ry="1.9" fill="none" stroke="#9aa3ad" stroke-width="1.3"/>` : ""}`,
+    headDeco: (hx, hy, acc) => (String(acc).split(",").some(a => SLOT[a] === "hat") ? "" : `<g fill="none" stroke="#c9b48f" stroke-width="3.2" stroke-linecap="round"><path d="M${hx + 8} ${hy - 12} C${hx - 2} ${hy - 22} ${hx + 2} ${hy - 32} ${hx + 9} ${hy - 30} C${hx + 14} ${hy - 28} ${hx + 11} ${hy - 22} ${hx + 7} ${hy - 23}"/><path d="M${hx + 26} ${hy - 12} C${hx + 36} ${hy - 22} ${hx + 32} ${hy - 32} ${hx + 25} ${hy - 30} C${hx + 20} ${hy - 28} ${hx + 23} ${hy - 22} ${hx + 27} ${hy - 23}"/></g>`)
+      + `<path d="M${hx + 26} ${hy + 8} q2 9 -1 13 q-2 3 -3 -1 q1 -6 0 -12 Z" fill="#e53950" stroke="#a51a30" stroke-width=".8"/><path d="M${hx + 21} ${hy + 8} l1.4 3.4 1.4 -3.4 M${hx + 29} ${hy + 8} l1.4 3.4 1.4 -3.4" fill="#fff" stroke="#fff" stroke-width=".8"/>` },
+  // оригінальний персонаж: буркотун, який не любить свят
+  { id: "frostgrump", name: "Сніговий буркотун", ny: true, price: 30, grump: true, col: i => mix("#9fc7e8", "#cfe6f7", i / N), idx: "#2b4a66", head: "#a9cdea", headStroke: "#5f8fb5",
+    seg: (x, y) => `<path d="M${x + 3} ${y + 11} l1.5 5 1.5 -5 M${x + 10} ${y + 11} l1.8 7 1.8 -7 M${x + 17} ${y + 11} l1.3 4 1.3 -4" fill="#e9f6ff" stroke="#8fb9db" stroke-width=".8" stroke-linejoin="round"/><circle cx="${x + 6}" cy="${y - 6}" r="1" fill="#fff"/><circle cx="${x + 16}" cy="${y - 4}" r="1.2" fill="#fff"/>`,
+    headDeco: (hx, hy) => `<path d="M${hx + 10} ${hy - 13} L${hx + 19} ${hy - 9} M${hx + 30} ${hy - 13} L${hx + 22} ${hy - 9}" stroke="#2b4a66" stroke-width="2.4" stroke-linecap="round"/><path d="M${hx + 6} ${hy + 14} l1.5 5 1.5 -5 M${hx + 13} ${hy + 14} l1.5 4 1.5 -4" fill="#e9f6ff" stroke="#8fb9db" stroke-width=".8"/>` },
   // лише з льодяникового дощу: друга правильна відповідь під дощем
   { id: "swirl", name: "Карамельний вихор", ny: true, ach: "candyrain2", rx: 11, col: i => ["#ff6fae", "#7ad3ff", "#ffd43b", "#69f0ae", "#b388ff"][i % 5], idx: "#fff", head: "#ff6fae",
     seg: (x, y) => `<path d="M${x + 5} ${y} a6 6 0 1 1 12 0 a4.5 4.5 0 1 1 -9 0 a3 3 0 1 1 6 0" stroke="#fff" stroke-width="1.7" fill="none" opacity=".9"/>`,
@@ -842,7 +856,8 @@ function snakeSVG(o) {
   head += mood === "sad"
     ? `<path d="M${hx + 12} ${hy - 5} l6 -2.5 M${hx + 21} ${hy - 7.5} l6 2.5" stroke="#1b1b1b" stroke-width="1.6"/>` + `<circle cx="${hx + 15}" cy="${hy - 1}" r="1.8" fill="#1b1b1b"/><circle cx="${hx + 24}" cy="${hy - 1}" r="1.8" fill="#1b1b1b"/>`
     : eye(hx + 15) + eye(hx + 24);
-  if (mood === "happy") head += `<path d="M${hx + 20} ${hy + 6} Q${hx + 25} ${hy + 11} ${hx + 30} ${hy + 5}" stroke="#1b1b1b" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="${hx + 10}" cy="${hy + 5}" r="2.6" fill="rgba(255,120,150,.55)"/>`;
+  if (mood === "happy" && sk.grump) head += `<path d="M${hx + 20} ${hy + 10} Q${hx + 25} ${hy + 5} ${hx + 30} ${hy + 10}" stroke="#1b1b1b" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;   // буркотун не посміхається
+  else if (mood === "happy") head += `<path d="M${hx + 20} ${hy + 6} Q${hx + 25} ${hy + 11} ${hx + 30} ${hy + 5}" stroke="#1b1b1b" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="${hx + 10}" cy="${hy + 5}" r="2.6" fill="rgba(255,120,150,.55)"/>`;
   if (mood === "sad") head += `<path d="M${hx + 20} ${hy + 10} Q${hx + 25} ${hy + 5} ${hx + 30} ${hy + 10}" stroke="#1b1b1b" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
   if (mood === "wow") head += `<ellipse cx="${hx + 26}" cy="${hy + 7}" rx="2.6" ry="3.2" fill="#1b1b1b"/><path d="M${hx + 33} ${hy + 3} l6 1 l3 -3 M${hx + 39} ${hy + 4} l3 3" stroke="#e8483f" stroke-width="1.5" fill="none"/>`;
   if (has("glasses")) head += `<g stroke="#1b1b1b" stroke-width="1.8" fill="rgba(160,210,255,.25)"><circle cx="${hx + 15}" cy="${hy - 4}" r="5.6"/><circle cx="${hx + 27}" cy="${hy - 4}" r="5.6"/></g><path d="M${hx + 20.6} ${hy - 4} h0.8 M${hx + 9.4} ${hy - 5} l-6 -1" stroke="#1b1b1b" stroke-width="1.8"/>`;
