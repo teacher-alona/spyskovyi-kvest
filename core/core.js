@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.15-109";
+const VERSION = "2026.12.15-110";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -83,6 +83,8 @@ if (!store) {
 }
 if (!session) { session = lsGet("spyskovyi-kvest-session"); if (session) lsSet(SKEY, session); }
 const blankStore = () => ({ owner: null, profile: {}, games: {} });
+// як підписувати запити: ключ сесії від таблиці (новий скрипт) або PIN (старий скрипт, доки його не оновили)
+const creds = () => session.token ? { login: session.login, token: session.token } : { login: session.login, pin: session.pin };
 if (!store) store = blankStore();
 function fixStore() {
   store.profile = store.profile || {}; store.games = store.games || {};
@@ -144,17 +146,15 @@ let leadersCache = null;
 async function leaders(force) {
   if (!session || offline) return { ok: false, error: "offline" };
   if (!force && leadersCache && Date.now() - leadersCache.t < 60000) return leadersCache.r;
-  try { const r = await api({ action: "leaders", login: session.login, pin: session.pin }); if (r.ok) leadersCache = { t: Date.now(), r }; return r; }
+  try { const r = await api(Object.assign({ action: "leaders" }, creds())); if (r.ok) leadersCache = { t: Date.now(), r }; return r; }
   catch (e) { return { ok: false, error: "net" }; }
 }
 function payload() {
-  const body = { action: "save", login: session.login, pin: session.pin, v: 2, profile: store.profile };
+  const body = Object.assign({ action: "save", v: 2, profile: store.profile, resetSeen: store.resetSeen || 0 }, creds());
   if (currentGame) {
     const G = GAMES.find(g => g.id === currentGame), g = gameData(currentGame), s = gameSummary ? gameSummary(g) : {};
     Object.assign(s, { snake: store.profile.name, skin: store.profile.skin, acc: store.profile.acc });
     body.game = { id: currentGame, sheet: G.sheet, data: g, summary: s };
-    // для старого скрипта (одна гра, аркуш «Прогрес»)
-    if (currentGame === "spysky") { body.data = Object.assign({}, g, { name: store.profile.name, skin: store.profile.skin, acc: store.profile.acc, ach: store.profile.ach }); body.summary = s; }
   }
   return body;
 }
@@ -177,6 +177,8 @@ async function syncNow() {
     if (!r.ok) { failed = true; why = r.error || "server"; }
   } catch (e) { failed = true; why = "network"; }
   syncing = false;
+  // учительку обнулила прогрес або вхід відкликано: дані цього браузера більше не зберігаємо
+  if (why === "reset" || why === "auth") { lsDel(DKEY); if (why === "auth") { session = null; lsDel(SKEY); } location.reload(); return; }
   if (failed) { dirty = true; setSync("fail", why); syncTimer = setTimeout(syncNow, 5000 + Math.random() * 6000); }
   else if (again || dirty) { dirty = true; syncTimer = setTimeout(syncNow, 300); }
   else setSync("ok");
@@ -237,6 +239,8 @@ function applyServer(r) {
   serverV = r.v >= 2 ? 2 : 1; lsSet("kv-server-v", serverV);
   const mine = store.owner === session.login;
   if (!mine && store.owner) store = blankStore();               // браузер іншого учня
+  // учителька обнулила прогрес: усе, що лежить у браузері, викидаємо й беремо лише таблицю
+  if ((r.resetAt || 0) > (store.resetSeen || 0)) { store = blankStore(); store.resetSeen = r.resetAt; }
   const before = JSON.stringify(store);
   let remoteProfile = r.profile || null;
   const remoteGames = {};
@@ -288,7 +292,7 @@ function dailyPopup(n, add) {
   // байти на сторінці (якщо показані) оновлюються при наступному перемальовуванні; тут — одразу
   document.querySelectorAll("[data-bytes]").forEach(el => el.textContent = bytesLeft());
 }
-const loginBody = (login, pin) => ({ action: "login", login, pin, v: 2, games: GAMES.map(g => ({ id: g.id, sheet: g.sheet, title: g.title })) });
+const loginBody = (login, pin) => Object.assign({ action: "login", v: 2, games: GAMES.map(g => ({ id: g.id, sheet: g.sheet, title: g.title })) }, pin != null ? { login, pin } : creds());
 let access = lsGet("kv-access");
 
 // ---------- вхід ----------
@@ -318,7 +322,7 @@ function renderLogin(msg) {
     try {
       const r = await apiRetry(loginBody(login, pin), () => { $("#lmsg").textContent = "Багато учнів входять одночасно. Пробую ще раз…"; });
       if (!r.ok) { $("#lgo").disabled = false; $("#lmsg").textContent = r.error === "too_many" ? "Забагато невдалих спроб. Вхід під цим логіном заблоковано на 15 хвилин — якщо забув PIN, спитай у вчительки." : r.error === "auth" || !r.error ? "Невірний логін або PIN. Перевір і спробуй ще раз." : r.error === "сервер зайнятий" ? "Зараз дуже багато учнів входять одночасно. Зачекай хвилинку і натисни «Увійти» ще раз." : "Таблиця відповіла помилкою: " + r.error; return; }
-      session = { login, pin, name: r.name, cls: r.cls };
+      session = r.token ? { login, token: r.token, name: r.name, cls: r.cls } : { login, pin, name: r.name, cls: r.cls };
       lsSet(SKEY, session);
       access = r.access || null; lsSet("kv-access", access);
       applyServer(r);
@@ -338,10 +342,13 @@ async function boot(opts) {
   if (!session) return renderLogin();
   if (store.owner === session.login) opts.onReady(); else app().innerHTML = `<div class="center"><p class="status">Завантажую твій прогрес…</p></div>`;
   try {
-    const r = await apiRetry(loginBody(session.login, session.pin));
+    const r = await apiRetry(loginBody(session.login, session.token ? null : session.pin));
     if (!r.ok && r.error === "auth") { session = null; lsDel(SKEY); return renderLogin("Вхід застарів. Увійди ще раз."); }
     if (!r.ok) throw new Error(r.error || "server");
-    session.name = r.name; session.cls = r.cls; lsSet(SKEY, session);
+    session.name = r.name; session.cls = r.cls;
+    // старий запис сесії з PIN: сервер видав ключ — PIN у браузері більше не тримаємо
+    if (r.token) { session.token = r.token; delete session.pin; }
+    lsSet(SKEY, session);
     access = r.access || null; lsSet("kv-access", access);
     const changed = applyServer(r);
     if (opts.isIdle()) opts.onReady(changed);
@@ -353,15 +360,16 @@ async function boot(opts) {
 // підтягнути свіжий профіль із таблиці (для сторінок без boot, як-от пісочниця)
 async function pull() {
   if (!session || offline) return false;
-  try { const r = await api(loginBody(session.login, session.pin)); if (!r.ok) return false; applyServer(r); return true; } catch (e) { return false; }
+  try { const r = await api(loginBody(session.login, session.token ? null : session.pin)); if (!r.ok) return false; applyServer(r); return true; } catch (e) { return false; }
 }
 // довільний запит до таблиці від імені учня (галерея пісочниці тощо)
 async function call(action, body) {
   if (!session) return { ok: false, error: "login" };
-  try { return await api(Object.assign({ action, login: session.login, pin: session.pin }, body || {})); } catch (e) { return { ok: false, error: "net" }; }
+  try { return await api(Object.assign({ action }, creds(), body || {})); } catch (e) { return { ok: false, error: "net" }; }
 }
 function logout() {
   if (dirty) syncNow();
+  if (session && session.token) api(Object.assign({ action: "logout" }, creds())).catch(() => {});   // ключ цього браузера більше не діє
   session = null; offline = false;
   lsDel(SKEY); lsDel(DKEY); lsDel("kv-access");
   store = blankStore(); fixStore();
@@ -1128,7 +1136,7 @@ window.KV = {
   get session() { return session; }, get offline() { return offline; }, get access() { return access; },
   profile, gameData, totalStars, save, scheduleSync, pull, call, syncLabel, boot, logout, whoami, bindWhoami,
   useGame: (id, summaryFn, levelIds) => { currentGame = id; gameSummary = summaryFn; const G = GAMES.find(g => g.id === id); if (G) G.levelIds = levelIds; },
-  N, maxHearts, hasExtra, SKINS, ACCS, isOpen, godTouch, godGift, GOD_EVERY, GOD_CAP, devilQuit, devilFine, ROBO_Q, DEVIL_EVERY, DEVIL_FINE, openIds, achieve, snakeSVG, renderWardrobe, hasAcc, leaders, bytesLeft, bytesWord, BYTES_PERFECT, streakTouch, streakNow, streakBadge, daysWord, STREAK_EVERY,
+  N, maxHearts, hasExtra, SKINS, ACCS, ALLITEMS, ACH, isOpen, godTouch, godGift, GOD_EVERY, GOD_CAP, devilQuit, devilFine, ROBO_Q, DEVIL_EVERY, DEVIL_FINE, openIds, achieve, snakeSVG, renderWardrobe, hasAcc, leaders, bytesLeft, bytesWord, BYTES_PERFECT, streakTouch, streakNow, streakBadge, daysWord, STREAK_EVERY,
   leave: { configure: cfg => { leaveCfg = Object.assign({ isActive: () => false, onPenalty: () => {}, onPeek: null, onMouseOut: null }, cfg); }, GRACE, AWAY_STEP },
   get guardOpen() { return guardOpen; }, showGuard, hideGuard, goFullscreen, leaveFullscreen, toast,
   isWinterBreak, isNySeason, nyDecor,

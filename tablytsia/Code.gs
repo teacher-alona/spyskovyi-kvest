@@ -6,10 +6,36 @@
  * Аркуші «Прогрес: <гра>»: прогрес у кожній грі — заповнюються самі.
  * Старий аркуш «Прогрес» сам перейменовується на «Прогрес: Списки».
  * Аркуш «Галерея»: ігри з пісочниці, які учні опублікували для інших. Зняти галочку «Показувати» — гру сховано.
+ * Меню «ІТ-квести» в таблиці: «Знайти накрутки» і обнулення прогресу учня (усе прогрес у всіх іграх, змійка, куплене).
  */
-const VERSION = "2026.12.15-21";
+const VERSION = "2026.12.15-22";
 const SPYSKY_SHEET = "Прогрес: Списки";
 const DATA_HEADER = "Дані гри (не змінювати)";
+
+// ---------- що сервер знає про ігри (переписано з core/core.js; оновлюється разом із сайтом) ----------
+// Сервер не вірить браузеру: аркуш гри, рівні, ціни й секрети бере лише звідси.
+const SRV_GAMES = {
+  spysky: ["Прогрес: Списки", ["index", "slices", "methods", "loops", "search", "strings", "tools", "sorting", "comprehension", "nested", "copy", "boss"]],
+  python6: ["Прогрес: Перші кроки", ["intro", "print", "math", "types", "vars", "input", "final"]],
+  fajly: ["Прогрес: Файли", ["basics", "names", "extlearn", "ext", "path", "shortcuts", "actions", "explorer", "final", "hardware"]],
+  klavishi: ["Прогрес: Клавіші", ["copy", "edit", "files", "windows", "train", "test"]],
+  trenazhery: ["Прогрес: Тренажери", ["ext_media", "ext_docs", "ext_exe", "ext_all", "xp_nav", "xp_make", "xp_copy", "xp_bin", "xp_tidy", "k_copy", "k_text", "k_files", "k_win", "k_all"]],
+  robo: ["Прогрес: Робототехніка", ["board", "led", "button", "buzzer", "pot", "ldr", "servo", "sonar"]],
+  swift: ["Прогрес: SwiftUI", ["file", "stacks", "mods", "color", "card", "symbols", "vars", "struct", "buttons", "state", "boss"]],
+  flow: ["Прогрес: Блок-схеми", ["blocks", "rules", "line", "branch", "loops", "t_shape", "t_fill", "t_bug", "boss"]],
+  graphs: ["Прогрес: Графи", ["basics", "directed", "paths", "edges", "matrix", "adj", "bfs", "dfs", "dijkstra", "boss"]],
+  pybase: ["Прогрес: Основи Python", ["mathmod", "logic", "ifelse", "while", "for", "lists", "funcs", "files", "boss"]],
+  gamedev: ["Прогрес: Майстерня ігор", ["rules", "lives", "goals", "bugs", "runner", "levels"]],
+  swiftlab: ["Прогрес: SwiftUI практичні", ["stacks", "mods", "symbols", "shapes", "card", "views", "state", "input", "lists", "nav", "project"]],
+  rastr: ["Прогрес: Растрова графіка", ["intro", "pixels", "code", "res", "formats", "photopea", "boss"]],
+  vektor: ["Прогрес: Векторна графіка", ["vs", "tools", "fill", "order", "nodes", "bool", "boss"]]
+};
+const SRV_PRICES = {"battery": 25, "tiger67": 35, "fayniks": 30, "trash": 25, "crow": 25, "neon": 40, "zebra": 60, "galaxy": 100, "paper": 35, "candy": 25, "snowman": 30, "gingerbread": 25, "nytree": 30, "nygift": 35, "santa": 35, "krampus": 35, "frostgrump": 30, "devilwings": 35, "cattail": 20, "teleport": 40, "bow": 15, "flower": 25, "pirate": 35, "wizard": 60, "bearhood": 45, "gasmask": 50, "balaclava": 30, "sunhood": 10, "glasses67": 25, "iron": 25, "hat67": 20, "antlers": 25, "rednose": 10, "earmuffs": 20, "garland": 30, "snowflake": 10, "bauble": 15, "nyscarf": 15, "beard": 20, "jump": 15, "crawl": 20, "six7": 30, "shiver": 15, "circle": 10, "diamond": 15, "hexagon": 15, "heart": 20, "star": 25, "unicorn": 40, "stars": 20, "snow": 20, "hearts": 20, "bubbles": 15, "code": 25, "notes": 20, "snowfall": 20, "fireworks": 25, "cozy": 30, "set67": 67, "setny": 75, "seg6": 1000};
+const SRV_SETS = {"set67": ["tiger67", "glasses67", "hat67", "six7"], "setny": ["nytree", "antlers", "garland", "snowfall"]};
+const SRV_ACH = ["fail", "perfect", "peek", "lastdeath", "loafhat", "angel", "dune", "starfall", "god", "winter", "candyrain", "candyrain2", "devilskin"];
+const BYTES_PER_LEVEL = 80;     // найбільше, що чесно можна отримати за один рівень (з подіями)
+const BONUS_PER_DAY = 400;      // найбільше нових бонусних байтів за день (вогник, бог-змійка, диявол, льодяники)
+const TOKENS_PER_STUDENT = 6;   // скільки пристроїв учня одночасно тримають вхід
 
 function doGet() {
   return out({ ok: true, msg: "ІТ-квести: сервер працює", version: VERSION });
@@ -20,7 +46,7 @@ function doPost(e) {
   try { req = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: "bad_request" }); }
   // Замок лише для запису. Вхід, лідерборд і галерея тільки читають — їх обслуговуємо паралельно,
   // інакше коли весь клас входить одночасно, запити стоять у черзі й отримують «сервер зайнятий».
-  const writes = { save: 1, publish: 1, unpublish: 1, exam_start: 1, exam_finish: 1, exam_final: 1, exam_leave: 1 };
+  const writes = { save: 1, publish: 1, unpublish: 1, exam_start: 1, exam_finish: 1, exam_final: 1, exam_leave: 1, teacher_reset: 1 };
   let lock = null;
   if (writes[req.action]) {
     lock = LockService.getScriptLock();
@@ -33,24 +59,34 @@ function doPost(e) {
     const fkey = "fail:" + norm(req.login || "");
     const fails = Number(CacheService.getScriptCache().get(fkey) || 0);
     if (fails >= 8) return out({ ok: false, error: "too_many" });
-    const st = findStudent(req.login, req.pin);
+    const st = authStudent(req);
     if (!st) { CacheService.getScriptCache().put(fkey, String(fails + 1), 900); return out({ ok: false, error: "auth" }); }
 
     if (req.action === "login") {
-      const res = { ok: true, v: 2, version: VERSION, name: st.name, cls: st.cls, access: accessFor(st.cls, req.games || []), profile: readProfile(st.login), games: {} };
-      const games = req.games || [{ id: "spysky", sheet: SPYSKY_SHEET }];
-      games.forEach(g => { res.games[g.id] = readGame(g.sheet, st.login); });
+      const res = { ok: true, v: 2, version: VERSION, name: st.name, cls: st.cls, access: accessFor(st.cls, req.games || []), profile: readProfile(st.login), games: {},
+        resetAt: resetAt(st.login) };
+      // вхід за PIN видає ключ сесії: браузер тримає ключ, а не PIN
+      if (!req.token) res.token = issueToken(st.login, req.pin);
+      // аркуш гри — лише з власного списку сервера
+      (req.games || [{ id: "spysky" }]).forEach(g => { const c = SRV_GAMES[g && g.id]; if (c) res.games[g.id] = readGame(c[0], st.login); });
       // стара версія гри чекає data / levels / bytes
       const sp = res.games.spysky || readGame(SPYSKY_SHEET, st.login);
       res.data = sp.data; res.levels = sp.levels; res.bytes = sp.bytes;
       return out(res);
     }
 
+    if (req.action === "logout") { revokeToken(st.login, req.token); return out({ ok: true }); }
     if (req.action === "save") {
+      // прогрес обнулено: браузер, який цього ще не бачив, не може записати старі дані назад
+      const ra = resetAt(st.login);
+      if (ra && (Number(req.resetSeen) || 0) < ra) return out({ ok: false, error: "reset" });
       if (req.profile) writeProfile(st, req.profile);
-      if (req.game) writeGame(st, req.game.sheet, req.game.data || {}, req.game.summary || {});
-      else if (!req.v && req.data) writeGame(st, SPYSKY_SHEET, req.data, req.summary || {});   // стара версія гри
+      if (req.game) { const bad = writeGame(st, req.game.id, req.game.data || {}, req.game.summary || {}); if (bad) return out(bad); }
       return out({ ok: true });
+    }
+    if (req.action === "teacher_reset") {
+      if (!isTeacher(st.cls)) return out({ ok: false, error: "teacher_only" });
+      return out(Object.assign({ ok: true }, resetStudent(req.target)));
     }
     if (req.action === "leaders") return out(Object.assign({ ok: true }, leaders(st)));
     if (req.action === "publish") return out(publish(st, req));
@@ -82,6 +118,47 @@ function findStudent(login, pin) {
   }
   return null;
 }
+// ---------- вхід: PIN лише при вході, далі — ключ сесії ----------
+// Ключі лежать у властивостях скрипта: «tok:<логін>» — до TOKENS_PER_STUDENT останніх ключів (по одному на пристрій).
+// Ключ прив'язаний до PIN: якщо вчителька змінить PIN в аркуші «Учні», усі старі ключі учня перестануть діяти.
+function pinHash(login, pin) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, norm(login) + ":" + String(pin == null ? "" : pin).trim())).slice(0, 16);
+}
+function props() { return PropertiesService.getScriptProperties(); }
+function readTokens(login) { try { return JSON.parse(props().getProperty("tok:" + norm(login)) || "[]"); } catch (e) { return []; } }
+function issueToken(login, pin) {
+  const t = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "").slice(0, 8);
+  const list = readTokens(login).concat([{ t: t, h: pinHash(login, pin), at: Date.now() }]).slice(-TOKENS_PER_STUDENT);
+  props().setProperty("tok:" + norm(login), JSON.stringify(list));
+  return t;
+}
+function revokeToken(login, token) {
+  if (!token) return;
+  props().setProperty("tok:" + norm(login), JSON.stringify(readTokens(login).filter(x => x.t !== token)));
+}
+function authStudent(req) {
+  if (!req.token) return findStudent(req.login, req.pin);
+  const login = norm(req.login), tok = readTokens(login).filter(x => x.t === String(req.token))[0];
+  if (!tok) return null;
+  const sh = ss().getSheetByName("Учні");
+  const rows = sh.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (r[0] && norm(r[0]) === login) return pinHash(login, r[1]) === tok.h ? { login: login, name: r[2], cls: r[3] } : null;
+  }
+  return null;
+}
+// коли прогрес учня обнулили (мітка часу; 0 — ніколи)
+function resetAt(login) { return Number(props().getProperty("reset:" + norm(login)) || 0); }
+
+// ---------- клітинки: жоден текст учня не стає формулою ----------
+function safeCell(v) {
+  if (typeof v !== "string") return v;
+  v = v.replace(/[\r\n\t]+/g, " ");
+  return /^[=+\-@]/.test(v) ? "'" + v : v;
+}
+const safeRow = row => row.map(safeCell);
+
 // ---------- доступ: таблиця з прапорцями ----------
 // Рядки — ігри, стовпці — класи; галочка на перетині означає, що клас бачить гру.
 // Нові класи (з аркуша «Учні») і нові ігри додаються самі: клас — з усіма галочками, гра — без галочок.
@@ -178,7 +255,7 @@ function storedProfile(sh, r) {
   const col = String(sh.getRange(r, 4).getValue() || "").trim().slice(0, 16);
   if (col !== String(j.name || "")) {
     j.name = col || "Пітоша"; j.nameAt = Date.now();
-    sh.getRange(r, 4).setValue(j.name); sh.getRange(r, PROFILE_HEAD.length).setValue(JSON.stringify(j));
+    sh.getRange(r, 4).setValue(safeCell(j.name)); sh.getRange(r, PROFILE_HEAD.length).setValue(JSON.stringify(j));
   }
   return j;
 }
@@ -188,11 +265,77 @@ function readProfile(login) {
 }
 function writeProfile(st, p) {
   const sh = profileSheet(), old = findRow(sh, st.login) ? storedProfile(sh, findRow(sh, st.login)) : null;
+  p = cleanProfile(st, p && typeof p === "object" ? p : {}, old);
   // ім'я, яке змінили пізніше (учителька в таблиці або учень у грі), не перезаписуємо старішим
   if (old && (old.nameAt || 0) > (p.nameAt || 0)) { p.name = old.name; p.nameAt = old.nameAt; }
-  const row = [st.login, st.name, st.cls, p.name || "", p.skin || "", p.acc || "", Object.keys(p.ach || {}).join(", "), new Date(), JSON.stringify(p)];
+  const row = [st.login, st.name, st.cls, p.name || "", String(p.skin || ""), String(p.acc || ""), Object.keys(p.ach || {}).join(", "), new Date(), JSON.stringify(p)];
   const r = findRow(sh, st.login) || sh.getLastRow() + 1;
-  sh.getRange(r, 1, 1, row.length).setValues([row]);
+  sh.getRange(r, 1, 1, row.length).setValues([safeRow(row)]);
+}
+const kyivDay = (t) => Utilities.formatDate(t ? new Date(t) : new Date(), "Europe/Kyiv", "yyyy-MM-dd");
+const int0 = v => Math.max(0, Math.floor(Number(v) || 0));
+// Профіль від браузера: обрізаємо все, що неможливо отримати чесно. Зменшити значення браузер не може — це робить лише обнулення.
+function cleanProfile(st, p, old) {
+  p = Object.assign({}, p);
+  old = old || {};
+  const today = kyivDay();
+  p.name = String(p.name || "Пітоша").replace(/\s+/g, " ").trim().slice(0, 16) || "Пітоша";
+  // секрети — лише відомі
+  const ach = {};
+  SRV_ACH.forEach(k => { if (p.ach && p.ach[k]) ach[k] = true; });
+  p.ach = ach;
+  // штраф диявола й витрачені байти не зменшуються
+  p.fine = Math.max(int0(old.fine), int0(p.fine));
+  p.spent = Math.max(int0(old.spent), int0(p.spent));
+  // бонусні байти: не більше BONUS_PER_DAY нових за день
+  const srv = Object.assign({}, old._srv || {});
+  if (srv.day !== today) { srv.day = today; srv.used = 0; }
+  const ob = int0(old.bonus);
+  let nb = int0(p.bonus);
+  if (nb > ob) { const add = Math.min(nb - ob, Math.max(0, BONUS_PER_DAY - int0(srv.used))); srv.used = int0(srv.used) + add; nb = ob + add; } else nb = ob;
+  p.bonus = nb;
+  p._srv = srv;
+  // вогник: росте щонайбільше на 1 за новий день
+  const os = old.streak || {}, ns = p.streak || {};
+  let n = int0(ns.n), last = String(ns.last || "").slice(0, 10);
+  if (last > kyivDay(Date.now() + 864e5)) last = today;
+  const allowed = old.streak ? int0(os.n) + (last !== String(os.last || "") ? 1 : 0) : 1;
+  if (n > allowed) n = allowed;
+  p.streak = { last: last, n: n, best: Math.max(int0(os.best), n) };
+  // куплене: лише справжні товари, і лише якщо на них вистачає зароблених байтів
+  let bought = [];
+  (Array.isArray(p.bought) ? p.bought : []).forEach(id => { id = String(id); if (SRV_PRICES[id] && bought.indexOf(id) < 0) bought.push(id); });
+  const had = Array.isArray(old.bought) ? old.bought.map(String) : [];
+  if (bought.some(id => had.indexOf(id) < 0)) {
+    const earned = gameBytes(st.login) + p.bonus - p.fine;
+    while (boughtCost(bought) > earned) {
+      let k = -1;
+      for (let i = bought.length - 1; i >= 0; i--) if (had.indexOf(bought[i]) < 0) { k = i; break; }
+      if (k < 0) break;
+      bought.splice(k, 1);
+    }
+  }
+  p.bought = bought;
+  return p;
+}
+// найменша чесна ціна купленого: комплект дешевшає на вартість речей з нього, які вже куплено
+function boughtCost(list) {
+  let sum = 0;
+  list.forEach(id => {
+    let price = SRV_PRICES[id] || 0;
+    if (SRV_SETS[id]) SRV_SETS[id].forEach(x => { if (list.indexOf(x) >= 0) price -= SRV_PRICES[x] || 0; });
+    sum += Math.max(0, price);
+  });
+  return sum;
+}
+// байти учня за рівні в усіх іграх (з колонки «Байти»)
+function gameBytes(login) {
+  let sum = 0;
+  Object.keys(SRV_GAMES).forEach(id => {
+    const sh = ss().getSheetByName(SRV_GAMES[id][0]); if (!sh) return;
+    const r = findRow(sh, login); if (r) sum += int0(sh.getRange(r, 5).getValue());
+  });
+  return sum;
 }
 
 // ---------- прогрес гри ----------
@@ -229,32 +372,47 @@ function readGame(name, login) {
   try { data = vals[dc - 1] ? JSON.parse(vals[dc - 1]) : null; } catch (e) { data = null; }
   return { data: data, levels: vals.slice(6, 6 + n).map(v => Number(v) || 0), bytes: Number(vals[4]) || 0 };
 }
-function writeGame(st, name, data, s) {
-  const sh = gameSheet(name, true, s.levelTitles);
+function writeGame(st, id, data, s) {
+  // аркуш і рівні — лише з власного списку сервера, а не від браузера
+  const cfg = SRV_GAMES[id];
+  if (!cfg) return { ok: false, error: "unknown_game" };
+  const name = cfg[0], ids = cfg[1];
+  data = data && typeof data === "object" ? Object.assign({}, data) : {};
+  const stars = {};
+  ids.forEach(lid => { const v = Math.min(3, int0(data.stars && data.stars[lid])); if (v) stars[lid] = v; });
+  data.stars = stars;
+  const titles = Array.isArray(s.levelTitles) && s.levelTitles.length === ids.length ? s.levelTitles.map(t => String(t).slice(0, 80)) : ids;
+  const sh = gameSheet(name, true, titles.map(safeCell));
   const dc = dataCol(sh), n = dc - 5 - 6;
-  const levels = (s.levels || []).slice(0, n);
+  const levels = ids.slice(0, n).map(lid => stars[lid] || "");
   while (levels.length < n) levels.push("");
   // додаткові колонки праворуч від «Дані гри»; старі аркуші отримують нові заголовки самі
   const EXTRA = ["Поза грою, хв", "Спроб рівнів", "Спроби по рівнях", "Коротких перемикань", "Мишка за вікном", "Сек. на питання", "Сек. по рівнях"];
   const extra = sh.getRange(1, dc + 1, 1, EXTRA.length).getDisplayValues()[0];
   if (EXTRA.some((h, i) => extra[i] !== h)) sh.getRange(1, dc + 1, 1, EXTRA.length).setValues([EXTRA]);
   const r0 = findRow(sh, st.login);
-  // зірки в таблиці ніколи не зменшуються: ручні трійки вчительки не затре навіть стара копія гри
-  if (r0 && n > 0) {
-    const cur = sh.getRange(r0, 7, 1, n).getValues()[0];
+  // зірки в таблиці не зменшуються (ручні трійки вчительки не затре стара копія гри), але й більше 3 за рівень не буває
+  let oldBytes = 0, oldLeaves = 0;
+  if (r0) {
+    const head = sh.getRange(r0, 1, 1, 6 + n).getValues()[0];
+    oldBytes = int0(head[4]); oldLeaves = int0(head[5]);
     for (let i = 0; i < n; i++) {
-      const a = Number(cur[i]) || 0, b = Number(levels[i]) || 0;
+      const a = Math.min(3, int0(head[6 + i])), b = Number(levels[i]) || 0;
       if (a > b) levels[i] = a;
     }
   }
   const sum = levels.reduce((t, v) => t + (Number(v) || 0), 0);
-  const row = [st.login, st.name, st.cls, Math.max(Number(s.total) || 0, sum), Number(s.bytes) || 0, Number(s.leaves) || 0]
+  // байти дають лише за перше проходження рівня, тож їх не більше BYTES_PER_LEVEL на пройдений рівень
+  const passed = levels.filter(v => Number(v) > 0).length;
+  data.bytes = Math.min(int0(data.bytes), passed * BYTES_PER_LEVEL);
+  const row = [st.login, st.name, st.cls, sum, data.bytes, Math.max(oldLeaves, int0(s.leaves))]
     .concat(levels)
-    .concat([s.snake || "", s.skin || "", s.acc || "", new Date(), JSON.stringify(data),
-      Number(s.awayMin) || 0, Number(s.attemptsTotal) || 0, (s.attempts || []).join(" · "), Number(s.peeks) || 0, Number(s.mouseOut) || 0,
-      s.secAvg === "" || s.secAvg == null ? "" : Number(s.secAvg) || 0, (s.secLevels || []).map(x => x === "" || x == null ? "–" : x).join(" · ")]);
+    .concat([String(s.snake || "").slice(0, 16), String(s.skin || "").slice(0, 30), String(s.acc || "").slice(0, 30), new Date(), JSON.stringify(data),
+      Number(s.awayMin) || 0, Number(s.attemptsTotal) || 0, (Array.isArray(s.attempts) ? s.attempts : []).map(int0).join(" · "), Number(s.peeks) || 0, Number(s.mouseOut) || 0,
+      s.secAvg === "" || s.secAvg == null ? "" : Number(s.secAvg) || 0, (Array.isArray(s.secLevels) ? s.secLevels : []).map(x => x === "" || x == null ? "–" : int0(x)).join(" · ")]);
   const r = r0 || sh.getLastRow() + 1;
-  sh.getRange(r, 1, 1, row.length).setValues([row]);
+  sh.getRange(r, 1, 1, row.length).setValues([safeRow(row)]);
+  return null;
 }
 
 // ---------- лідерборд ----------
@@ -343,7 +501,7 @@ function publish(st, req) {
   const old = galRow(sh, st.login, req.kind), r = old || sh.getLastRow() + 1;
   const id = old ? String(sh.getRange(r, 9).getValue()) : Math.random().toString(36).slice(2, 10);
   const show = old ? sh.getRange(r, 8).getValue() : true;
-  sh.getRange(r, 1, 1, GAL_HEAD.length).setValues([[st.login, st.name, st.cls, prof.name || "", GAL_KINDS[req.kind], title, new Date(), show === false ? false : true, id, JSON.stringify(game)]]);
+  sh.getRange(r, 1, 1, GAL_HEAD.length).setValues([safeRow([st.login, st.name, st.cls, prof.name || "", GAL_KINDS[req.kind], title, new Date(), show === false ? false : true, id, JSON.stringify(game)])]);
   sh.getRange(r, 8).insertCheckboxes();
   return { ok: true, id: id, hidden: show === false };
 }
@@ -375,11 +533,11 @@ function gallery(me) {
 const ROOM_TTL = 3 * 60 * 60, ROUND_SEC = 90, ROOM_MAX = 4, ROUNDS = 8;
 function cache() { return CacheService.getScriptCache(); }
 // вхід із кешем на 10 хвилин, щоб не читати аркуш «Учні» на кожну перевірку
-function roomStudent(login, pin) {
-  const key = "auth:" + norm(login) + ":" + String(pin).trim();
+function roomStudent(req) {
+  const key = "auth:" + norm(req.login) + ":" + (req.token ? "t" + String(req.token) : String(req.pin).trim());
   const hit = cache().get(key);
   if (hit) return JSON.parse(hit);
-  const st = findStudent(login, pin);
+  const st = authStudent(req);
   if (st) cache().put(key, JSON.stringify(st), 600);
   return st;
 }
@@ -406,7 +564,7 @@ function roomAdvance(room) {
   }
 }
 function roomAction(req) {
-  const st = roomStudent(req.login, req.pin);
+  const st = roomStudent(req);
   if (!st) return { ok: false, error: "auth" };
   const a = req.action;
   if (a === "room_state") {
@@ -554,4 +712,122 @@ function examAction(st, req) {
   sh.getRange(r, 1, 1, row.length).setValues([row]);
   if (codeNote) sh.getRange(r, 5).setNote(codeNote);
   return view();
+}
+
+// ---------- обнулення прогресу й пошук накруток (меню «ІТ-квести» в таблиці) ----------
+// Обнулення стирає рядки учня в усіх аркушах «Прогрес…» і в «Профілях» (зірки, байти, змійка, куплене, секрети, вогник),
+// відкликає всі його входи й ставить мітку часу: браузер учня, де б він не був, при наступному вході викидає свої старі дані.
+// Не чіпає: аркуш «Учні» (логін і PIN), «Підсумкові тести» (оцінки) і «Галерею».
+function resetStudent(login) {
+  login = norm(login);
+  if (!login) return { ok: false, error: "no_login" };
+  const book = ss();
+  if (!findStudentRow(login)) return { ok: false, error: "no_student" };
+  let rows = 0;
+  book.getSheets().forEach(sh => {
+    const nm = sh.getName();
+    if (nm.indexOf("Прогрес") !== 0 && nm !== "Профілі") return;
+    const r = findRow(sh, login);
+    if (r) { sh.deleteRow(r); rows++; }
+  });
+  props().setProperty("reset:" + login, String(Date.now()));
+  props().deleteProperty("tok:" + login);
+  CacheService.getScriptCache().remove("leaders");
+  return { login: login, rows: rows };
+}
+function findStudentRow(login) {
+  const rows = ss().getSheetByName("Учні").getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) if (rows[i][0] && norm(rows[i][0]) === login) return { login: login, name: rows[i][2], cls: rows[i][3] };
+  return null;
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu("ІТ-квести")
+    .addItem("Знайти накрутки", "menuFindCheats")
+    .addItem("Обнулити позначених у «Перевірка накруток»", "menuResetMarked")
+    .addItem("Обнулити учня за логіном…", "menuResetPrompt")
+    .addToUi();
+}
+const CHECK_SHEET = "Перевірка накруток";
+// Неможливе (точно накрутка): більше 3 зірок за рівень, зірок більше за максимум гри, байтів більше, ніж можна отримати,
+// куплено більше, ніж зароблено, невідомі секрети. Підозріле (перевір сама): дуже великий бонус або вогник.
+function findCheats() {
+  const book = ss(), people = {};
+  book.getSheetByName("Учні").getDataRange().getDisplayValues().slice(1).forEach(r => {
+    if (!r[0] || isTeacher(r[3])) return;
+    people[norm(r[0])] = { login: norm(r[0]), name: r[2], cls: r[3], stars: 0, bytes: 0, bad: [], sus: [] };
+  });
+  let maxAll = 0;
+  Object.keys(SRV_GAMES).forEach(id => {
+    const name = SRV_GAMES[id][0], n = SRV_GAMES[id][1].length, max = 3 * n;
+    maxAll += max;
+    const sh = book.getSheetByName(name); if (!sh) return;
+    const rows = sh.getDataRange().getValues();
+    rows.slice(1).forEach(r => {
+      const p = people[norm(r[0])]; if (!p) return;
+      const total = Number(r[3]) || 0, bytes = Number(r[4]) || 0;
+      p.stars += total; p.bytes += bytes;
+      const lv = r.slice(6, 6 + n).map(v => Number(v) || 0);
+      if (lv.some(v => v > 3 || v < 0 || v !== Math.floor(v))) p.bad.push(name.replace("Прогрес: ", "") + ": понад 3 зірки за рівень");
+      else if (total > max) p.bad.push(name.replace("Прогрес: ", "") + ": " + total + " зірок при максимумі " + max);
+      if (bytes > n * BYTES_PER_LEVEL) p.bad.push(name.replace("Прогрес: ", "") + ": " + bytes + " байтів за рівні");
+    });
+  });
+  const pf = book.getSheetByName("Профілі");
+  if (pf) pf.getDataRange().getValues().slice(1).forEach(r => {
+    const p = people[norm(r[0])]; if (!p) return;
+    let j = null; try { j = JSON.parse(r[PROFILE_HEAD.length - 1] || "null"); } catch (e) {}
+    if (!j) return;
+    const bonus = Number(j.bonus) || 0, fine = Number(j.fine) || 0, bought = Array.isArray(j.bought) ? j.bought.map(String) : [];
+    const unknownAch = Object.keys(j.ach || {}).filter(k => SRV_ACH.indexOf(k) < 0);
+    if (unknownAch.length) p.bad.push("невідомі секрети: " + unknownAch.join(", "));
+    const cost = boughtCost(bought.filter(id => SRV_PRICES[id])), earned = p.bytes + bonus - fine;
+    if (cost > earned) p.bad.push("куплено на " + cost + " байтів, а зароблено " + earned);
+    if (bonus > 1500) p.sus.push("бонусних байтів " + bonus);
+    const k = j.streak || {};
+    if ((Number(k.n) || 0) > 150 || (Number(k.best) || 0) > 150) p.sus.push("вогник " + (k.n || 0) + " (рекорд " + (k.best || 0) + ")");
+  });
+  Object.keys(people).forEach(l => { const p = people[l]; if (p.stars > maxAll) p.bad.unshift("усього " + p.stars + " зірок при максимумі " + maxAll); });
+  return Object.keys(people).map(l => people[l]).filter(p => p.bad.length || p.sus.length)
+    .sort((a, b) => b.bad.length - a.bad.length || b.stars - a.stars);
+}
+function menuFindCheats() {
+  const list = findCheats(), book = ss();
+  let sh = book.getSheetByName(CHECK_SHEET);
+  if (!sh) sh = book.insertSheet(CHECK_SHEET); else sh.clear();
+  const head = ["Обнулити?", "Логін", "Ім'я", "Клас", "Зірок усього", "Точно накрутка", "Підозріло (перевір)", "Перевірено"];
+  sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight("bold");
+  sh.setFrozenRows(1);
+  if (list.length) {
+    const rows = list.map(p => [false, p.login, p.name, p.cls, p.stars, p.bad.join("; "), p.sus.join("; "), new Date()]);
+    sh.getRange(2, 1, rows.length, head.length).setValues(rows.map(safeRow));
+    sh.getRange(2, 1, rows.length, 1).insertCheckboxes();
+  }
+  sh.activate();
+  SpreadsheetApp.getUi().alert(list.length ? "Знайдено учнів: " + list.length + ". Постав галочку «Обнулити?» тим, кого обнуляємо, і вибери в меню «ІТ-квести → Обнулити позначених»." : "Неможливих цифр не знайдено.");
+}
+function menuResetMarked() {
+  const ui = SpreadsheetApp.getUi(), sh = ss().getSheetByName(CHECK_SHEET);
+  if (!sh || sh.getLastRow() < 2) { ui.alert("Спершу вибери «ІТ-квести → Знайти накрутки»."); return; }
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().filter(r => r[0] === true);
+  if (!rows.length) { ui.alert("Немає позначених галочкою «Обнулити?»."); return; }
+  const names = rows.map(r => r[2] + " (" + r[1] + ")").join("\n");
+  if (ui.alert("Обнулити весь прогрес цих учнів?", names + "\n\nЗірки, байти, змійка й куплене зникнуть у всіх іграх. Оцінки за тести й логін з PIN залишаться.", ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  ui.alert(resetMany(rows.map(r => String(r[1]))));
+}
+function menuResetPrompt() {
+  const ui = SpreadsheetApp.getUi();
+  const a = ui.prompt("Обнулити прогрес", "Логін учня (кілька — через кому):", ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  const logins = a.getResponseText().split(/[,;\s]+/).map(norm).filter(Boolean);
+  if (!logins.length) return;
+  if (ui.alert("Точно обнулити?", logins.join(", ") + "\n\nЗірки, байти, змійка й куплене зникнуть у всіх іграх. Оцінки за тести й логін з PIN залишаться.", ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  ui.alert(resetMany(logins));
+}
+function resetMany(logins) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return "Таблиця зайнята, спробуй за хвилину.";
+  try {
+    return logins.map(l => { const r = resetStudent(l); return r.ok === false ? l + ": " + (r.error === "no_student" ? "такого логіна немає в «Учні»" : r.error) : l + ": обнулено"; }).join("\n");
+  } finally { lock.releaseLock(); }
 }
