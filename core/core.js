@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.14-108";
+const VERSION = "2026.12.15-109";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -37,11 +37,12 @@ GAMES.push({ id: "rastr", title: "Растрова графіка", sub: "Циф
 GAMES.push({ id: "vektor", title: "Векторна графіка", sub: "Цифрове мистецтво · 6 клас", path: "vektorna-hrafika/", sheet: "Прогрес: Векторна графіка", max: 21,
   levelIds: ["vs", "tools", "fill", "order", "nodes", "bool", "boss"] });
 GAMES.push({ id: "cg5final", title: "Фінальне змагання", sub: "Цифрова грамотність · 5 клас · на оцінку", path: "tsyfrova-final-5/", sheet: "Прогрес: Фінал ЦГ 5 (не використовується)", max: 0, levelIds: [], exam: true });
+GAMES.push({ id: "py8prak", title: "Практична робота: списки", sub: "Python · 8 клас · на оцінку · 35 хв", path: "python-praktychna-8/", sheet: "Прогрес: Практична списки 8 (не використовується)", max: 0, levelIds: [], exam: true });
 GAMES.push({ id: "pix", title: "Піксельна малювалка", sub: "Цифрове мистецтво · вільна творчість", path: "pikselna-malyuvalka/", sheet: "Прогрес: Піксельна малювалка", max: 0, levelIds: [], tool: "малюй свій піксель-арт" });
 GAMES.push({ id: "roboty", title: "Python-роботи", sub: "Python · настільна гра", path: "python-roboty/", sheet: "Прогрес: Python-роботи", max: 0, levelIds: [], board: "з однокласниками або проти комп'ютера" });
 // розділи порталу: на головній — плитки розділів, у розділі — його ігри
 const CATS = [
-  { id: "python", title: "Python", icon: "🐍", games: ["python6", "pybase", "spysky", "graphs", "roboty"] },
+  { id: "python", title: "Python", icon: "🐍", games: ["python6", "pybase", "spysky", "graphs", "roboty", "py8prak"] },
   { id: "swift", title: "Swift", icon: "🍎", games: ["swift", "swiftlab"] },
   { id: "prog", title: "Основи програмування", icon: "🧩", games: ["flow"] },
   { id: "gamedev", title: "Розробка ігор", icon: "🎮", games: ["gamedev"] },

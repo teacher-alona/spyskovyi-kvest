@@ -7,7 +7,7 @@
  * Старий аркуш «Прогрес» сам перейменовується на «Прогрес: Списки».
  * Аркуш «Галерея»: ігри з пісочниці, які учні опублікували для інших. Зняти галочку «Показувати» — гру сховано.
  */
-const VERSION = "2026.12.09-20";
+const VERSION = "2026.12.15-21";
 const SPYSKY_SHEET = "Прогрес: Списки";
 const DATA_HEADER = "Дані гри (не змінювати)";
 
@@ -518,8 +518,10 @@ function examAction(st, req) {
   if (!/^[a-z0-9_-]{2,40}$/.test(test)) return { ok: false, error: "bad_test" };
   const sh = examSheet(), r0 = examRow(sh, st.login, test), S = examRead(sh, r0);
   const view = () => ({ ok: true, state: { attempts: S.attempts || 0, leaves: S.leaves || 0, exits: examExits(S), inProgress: !!S.inProgress, done: S.done || null, final: !!S.final,
-    max: examMax(S), nextMax: examMax({ attempts: (S.attempts || 0) + 1, leaves: S.leaves || 0 }) } });
+    max: examMax(S), nextMax: examMax({ attempts: (S.attempts || 0) + 1, leaves: S.leaves || 0 }),
+    startedAt: S.startedAt || null, attemptAt: S.attemptAt || null, now: new Date().toISOString() } });
   if (req.action === "exam_get") return view();
+  let codeNote = "";
   if (S.final) return Object.assign(view(), { ok: false, error: "final" });
   if (req.action === "exam_start") {
     S.attempts = (S.attempts || 0) + 1; S.inProgress = true; S.startedAt = S.startedAt || new Date().toISOString(); S.attemptAt = new Date().toISOString();
@@ -537,6 +539,9 @@ function examAction(st, req) {
     if (secs < total * 4) { S.suspicious = (S.suspicious || 0) + 1; S.leaveLog = (S.leaveLog || []).concat(["too_fast " + Math.round(secs) + "s " + new Date().toISOString()]).slice(-30); }
     const raw = Math.max(1, Math.round(score / total * 12)), max = examMax(S);
     S.done = { score: score, total: total, raw: raw, grade: Math.min(raw, max), max: max, at: new Date().toISOString(), answers: String(req.answers || "").slice(0, 400) };
+    // практична з кодом: варіант і код учня — у примітку до клітинки з оцінкою (наведи мишку на оцінку)
+    if (req.variant) S.done.variant = String(req.variant).slice(0, 40);
+    codeNote = req.code ? ((S.done.variant ? S.done.variant + "\n\n" : "") + String(req.code).slice(0, 20000)) : "";
     S.inProgress = false;
   } else if (req.action === "exam_final") {
     if (!S.done) return Object.assign(view(), { ok: false, error: "not_done" });
@@ -547,5 +552,6 @@ function examAction(st, req) {
     examMax(S), (S.final ? "так" : (S.inProgress ? "проходить зараз" : (S.done ? "ні" : ""))) + (S.suspicious ? " ⚠️ відповіді надіслано підозріло швидко" : ""), S.startedAt || "", new Date(), JSON.stringify(S)];
   const r = r0 || sh.getLastRow() + 1;
   sh.getRange(r, 1, 1, row.length).setValues([row]);
+  if (codeNote) sh.getRange(r, 5).setNote(codeNote);
   return view();
 }
