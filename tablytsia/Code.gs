@@ -8,7 +8,7 @@
  * Аркуш «Галерея»: ігри з пісочниці, які учні опублікували для інших. Зняти галочку «Показувати» — гру сховано.
  * Меню «ІТ-квести» в таблиці: «Знайти накрутки» і обнулення прогресу учня (усе прогрес у всіх іграх, змійка, куплене).
  */
-const VERSION = "2026.12.17-23";
+const VERSION = "2026.12.17-24";
 const SPYSKY_SHEET = "Прогрес: Списки";
 const DATA_HEADER = "Дані гри (не змінювати)";
 
@@ -30,7 +30,7 @@ const SRV_GAMES = {
   rastr: ["Прогрес: Растрова графіка", ["intro", "pixels", "code", "res", "formats", "photopea", "boss"]],
   vektor: ["Прогрес: Векторна графіка", ["vs", "tools", "fill", "order", "nodes", "bool", "boss"]]
 };
-const SRV_PRICES = {"battery": 25, "tiger67": 35, "fayniks": 30, "trash": 25, "crow": 25, "neon": 40, "zebra": 60, "galaxy": 100, "paper": 35, "candy": 25, "snowman": 30, "gingerbread": 25, "nytree": 30, "nygift": 35, "santa": 35, "krampus": 35, "frostgrump": 30, "devilwings": 35, "cattail": 20, "teleport": 40, "bow": 15, "flower": 25, "pirate": 35, "wizard": 60, "bearhood": 45, "gasmask": 50, "balaclava": 30, "sunhood": 10, "glasses67": 25, "iron": 25, "hat67": 20, "antlers": 25, "rednose": 10, "earmuffs": 20, "garland": 30, "snowflake": 10, "bauble": 15, "nyscarf": 15, "beard": 20, "jump": 15, "crawl": 20, "six7": 40, "shiver": 15, "circle": 10, "diamond": 15, "hexagon": 15, "heart": 20, "star": 25, "unicorn": 40, "stars": 20, "snow": 20, "hearts": 20, "bubbles": 15, "code": 25, "notes": 20, "snowfall": 20, "fireworks": 25, "cozy": 30, "set67": 67, "setny": 75, "seg6": 1000, "dino": 35, "croc": 35, "pupil": 30, "pupilgirl": 30};
+const SRV_PRICES = {"battery": 25, "tiger67": 35, "fayniks": 30, "trash": 25, "crow": 25, "neon": 40, "zebra": 60, "galaxy": 100, "paper": 35, "candy": 25, "snowman": 30, "gingerbread": 25, "nytree": 30, "nygift": 35, "santa": 35, "krampus": 35, "frostgrump": 30, "devilwings": 35, "cattail": 20, "teleport": 40, "bow": 15, "flower": 25, "pirate": 35, "wizard": 60, "bearhood": 45, "gasmask": 50, "balaclava": 30, "sunhood": 10, "glasses67": 25, "iron": 25, "hat67": 20, "antlers": 25, "rednose": 10, "earmuffs": 20, "garland": 30, "snowflake": 10, "bauble": 15, "nyscarf": 15, "beard": 20, "jump": 15, "crawl": 20, "six7": 40, "shiver": 15, "circle": 10, "diamond": 15, "hexagon": 15, "heart": 20, "star": 25, "unicorn": 40, "stars": 20, "snow": 20, "hearts": 20, "bubbles": 15, "code": 25, "notes": 20, "snowfall": 20, "fireworks": 25, "cozy": 30, "set67": 67, "setny": 75, "seg6": 1000, "dino": 35, "croc": 35, "pupil": 30, "pupilgirl": 30, "wink": 15, "love": 20, "sleepy": 15, "surprised": 10, "sly": 15, "angry": 15, "sadface": 10, "cry": 20};
 const SRV_SETS = {"set67": ["tiger67", "glasses67", "hat67", "six7"], "setny": ["nytree", "antlers", "garland", "snowfall"]};
 const SRV_ACH = ["fail", "perfect", "peek", "lastdeath", "loafhat", "angel", "dune", "starfall", "god", "winter", "candyrain", "candyrain2", "devilskin"];
 const BYTES_PER_LEVEL = 80;     // найбільше, що чесно можна отримати за один рівень (з подіями)

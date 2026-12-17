@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.17-112";
+const VERSION = "2026.12.17-113";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -671,6 +671,19 @@ const HEADS = [
   { id: "pupil", name: "Голова учня", price: 30 },
   { id: "pupilgirl", name: "Голова учениці", price: 30 },
 ];
+// емоція змійки — обличчя, яке вона має весь час (на рівнях після помилки змійка все одно засмучується, а після успіху — дивується)
+const FACES = [
+  { id: "happy", name: "Усміхнена", need: 0 },
+  { id: "joy", name: "Радіє", need: 0 },
+  { id: "wink", name: "Підморгує", price: 15 },
+  { id: "love", name: "Закохана", price: 20 },
+  { id: "sleepy", name: "Сонна", price: 15 },
+  { id: "surprised", name: "Здивована", price: 10 },
+  { id: "sly", name: "Хитра", price: 15 },
+  { id: "angry", name: "Сердита", price: 15 },
+  { id: "sadface", name: "Сумна", price: 10 },
+  { id: "cry", name: "Плаче від щастя", price: 20 },
+];
 const ANIMS = [
   { id: "none", name: "Без анімації", need: 0 },
   { id: "jump", name: "Підстрибує", price: 15 },
@@ -722,7 +735,7 @@ const SETS = [{ id: "set67", name: "Комплект 67", price: 67, items: ["ti
 const EXTRA = { id: "seg6", name: "Шостий сегмент", price: 1000 };
 const hasExtra = () => (store.profile.bought || []).includes(EXTRA.id);
 const maxHearts = () => N + (hasExtra() ? 1 : 0);
-const ALLITEMS = () => [...SKINS, ...ACCS, ...ANIMS, ...SHAPES, ...HEADS, ...BGS, ...SETS, EXTRA];
+const ALLITEMS = () => [...SKINS, ...ACCS, ...ANIMS, ...SHAPES, ...HEADS, ...FACES, ...BGS, ...SETS, EXTRA];
 const setCost = st => Math.max(0, st.price - st.items.reduce((s, id) => { const x = ALLITEMS().find(y => y.id === id); return s + (x && isOpen(x) ? x.price : 0); }, 0));
 // витрачене: тепер ведемо рахунок (spent); для старих покупок рахуємо за списком
 const bytesSpent = () => Math.max(store.profile.spent || 0, (store.profile.bought || []).reduce((s, id) => { const x = [...SKINS, ...ACCS, EXTRA].find(y => y.id === id); return s + (x && x.price || 0); }, 0));
@@ -794,6 +807,31 @@ const unicornHead = (hx, hy) => {
     + `<path d="M${hx + 7} ${hy - 13} L${hx + 9} ${hy - 24} L${hx + 15} ${hy - 14} Z" fill="#fdfbff" stroke="#b9a5d6" stroke-width="1.3"/><path d="M${hx + 9} ${hy - 15} L${hx + 9.8} ${hy - 20} L${hx + 12.5} ${hy - 15} Z" fill="#ffc6df"/>`
     + `<path d="M${hx + 18} ${hy - 14} L${hx + 23} ${hy - 36} L${hx + 27} ${hy - 14} Z" fill="#ffd54a" stroke="#c79a12" stroke-width="1.2" stroke-linejoin="round"/><path d="M${hx + 19.5} ${hy - 19} l7 -2.2 M${hx + 20.8} ${hy - 25} l5 -1.6 M${hx + 22} ${hy - 30.5} l2.8 -.9" stroke="#c79a12" stroke-width="1.1"/>`
     + `<circle cx="${hx + 40}" cy="${hy + 3}" r="1.4" fill="#e58bb3"/>`;
+};
+// емоції: очі й рот на тих самих місцях, що й у звичайної змійки (очі — hx+15 і hx+24, рот — праворуч унизу)
+const faceEl = (f, hx, hy, eye) => {
+  const K = "#1b1b1b", L = (d, w = 1.7) => `<path d="${d}" stroke="${K}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const blush = `<circle cx="${hx + 10}" cy="${hy + 5}" r="2.6" fill="rgba(255,120,150,.55)"/>`;
+  const smile = L(`M${hx + 20} ${hy + 6} Q${hx + 25} ${hy + 11} ${hx + 30} ${hy + 5}`);
+  const arcEye = ex => L(`M${ex - 3.5} ${hy - 3} Q${ex} ${hy - 8} ${ex + 3.5} ${hy - 3}`, 1.9);   // очі-дужки ^ ^
+  const heart = (cx, cy, r) => `<path d="M${cx} ${cy + r * .9} C${cx - r * 1.6} ${cy - r * .2} ${cx - r * .9} ${cy - r * 1.5} ${cx} ${cy - r * .5} C${cx + r * .9} ${cy - r * 1.5} ${cx + r * 1.6} ${cy - r * .2} ${cx} ${cy + r * .9} Z" fill="#ff3d6e"/>`;
+  switch (f) {
+    case "joy": return arcEye(hx + 15) + arcEye(hx + 24) + `<path d="M${hx + 19} ${hy + 4} Q${hx + 25} ${hy + 4} ${hx + 31} ${hy + 3} Q${hx + 30} ${hy + 12} ${hx + 24} ${hy + 11} Q${hx + 20} ${hy + 10} ${hx + 19} ${hy + 4} Z" fill="#7a1f2b"/><path d="M${hx + 22} ${hy + 9.5} Q${hx + 25} ${hy + 7.5} ${hx + 28} ${hy + 9.5}" fill="#ff7b93"/>` + blush;
+    case "wink": return eye(hx + 15) + L(`M${hx + 20.5} ${hy - 4} Q${hx + 24} ${hy - 1.5} ${hx + 27.5} ${hy - 4}`, 1.9) + smile + L(`M${hx + 29} ${hy + 4} l1.8 1.6`, 1.5) + blush;
+    case "love": return heart(hx + 15, hy - 4, 4) + heart(hx + 24, hy - 4, 4) + smile + blush;
+    case "sleepy": return L(`M${hx + 11.5} ${hy - 3} Q${hx + 15} ${hy - 1} ${hx + 18.5} ${hy - 3}`) + L(`M${hx + 20.5} ${hy - 3} Q${hx + 24} ${hy - 1} ${hx + 27.5} ${hy - 3}`)
+      + `<ellipse cx="${hx + 26}" cy="${hy + 7}" rx="2" ry="1.6" fill="${K}"/><text x="${hx + 31}" y="${hy - 9}" font-size="7" font-weight="800" fill="#5b6bd6" font-family="system-ui, sans-serif">z</text><text x="${hx + 35}" y="${hy - 14}" font-size="9" font-weight="800" fill="#5b6bd6" font-family="system-ui, sans-serif">Z</text>`;
+    case "surprised": return `<circle cx="${hx + 15}" cy="${hy - 4}" r="5.2" fill="#fff"/><circle cx="${hx + 15}" cy="${hy - 4}" r="1.6" fill="${K}"/><circle cx="${hx + 24}" cy="${hy - 4}" r="5.2" fill="#fff"/><circle cx="${hx + 24}" cy="${hy - 4}" r="1.6" fill="${K}"/>`
+      + L(`M${hx + 11} ${hy - 11} q4 -2.5 8 -.5 M${hx + 20} ${hy - 11.5} q4 -2 8 .5`, 1.4) + `<ellipse cx="${hx + 26}" cy="${hy + 7.5}" rx="2.4" ry="3" fill="${K}"/>`;
+    case "sly": return `<circle cx="${hx + 15}" cy="${hy - 4}" r="4.6" fill="#fff"/><circle cx="${hx + 24}" cy="${hy - 4}" r="4.6" fill="#fff"/><circle cx="${hx + 17}" cy="${hy - 3}" r="2.1" fill="${K}"/><circle cx="${hx + 26}" cy="${hy - 3}" r="2.1" fill="${K}"/>`
+      + L(`M${hx + 10.5} ${hy - 6} L${hx + 19.5} ${hy - 6} M${hx + 19.5} ${hy - 6} L${hx + 28.5} ${hy - 6}`, 1.6) + L(`M${hx + 20} ${hy + 7} Q${hx + 26} ${hy + 9} ${hx + 31} ${hy + 3}`);
+    case "angry": return eye(hx + 15) + eye(hx + 24) + L(`M${hx + 10} ${hy - 11} L${hx + 18.5} ${hy - 7.5} M${hx + 28.5} ${hy - 11} L${hx + 20.5} ${hy - 7.5}`, 2.2) + L(`M${hx + 20} ${hy + 9} Q${hx + 25} ${hy + 5} ${hx + 30} ${hy + 9}`);
+    case "sadface": return eye(hx + 15) + eye(hx + 24) + L(`M${hx + 11} ${hy - 9} l6 -2.5 M${hx + 28} ${hy - 9} l-6 -2.5`, 1.5) + L(`M${hx + 20} ${hy + 10} Q${hx + 25} ${hy + 5} ${hx + 30} ${hy + 10}`)
+      + `<path d="M${hx + 12} ${hy + 1} q-1.6 3 0 4.2 q1.6 -1.2 0 -4.2 Z" fill="#5ab4ff"/>`;
+    case "cry": return arcEye(hx + 15) + arcEye(hx + 24) + `<path d="M${hx + 19} ${hy + 4} Q${hx + 25} ${hy + 4} ${hx + 31} ${hy + 3} Q${hx + 30} ${hy + 12} ${hx + 24} ${hy + 11} Q${hx + 20} ${hy + 10} ${hx + 19} ${hy + 4} Z" fill="#7a1f2b"/>`
+      + `<path d="M${hx + 11.5} ${hy - 2} q-2.4 5 0 7 q2.4 -2 0 -7 Z M${hx + 27.5} ${hy - 2} q-2.4 5 0 7 q2.4 -2 0 -7 Z" fill="#5ab4ff"/>` + blush;
+  }
+  return "";
 };
 // голова динозавра: того ж кольору, що й змійка, з помаранчевими шипами й заокругленою мордою
 const dinoHead = (hx, hy, hc) => {
@@ -910,10 +948,15 @@ function snakeSVG(o) {
   const bigStar = has("starry") ? `<g class="tw big"><polygon points="${starPts(hx + 17, 9, 10, 8.5, 4.2)}" fill="#ffd43b" stroke="#c79a12" stroke-width="1" stroke-linejoin="round"/><circle cx="${hx + 17}" cy="9" r="2" fill="#fff6c4"/></g>` : "";
   if (has("scarf")) head = `<rect x="${hx - 7}" y="${hy + 1}" width="13" height="10" rx="3" fill="#e8483f"/><rect x="${hx - 4}" y="${hy + 8}" width="6" height="14" rx="2" fill="#e8483f" transform="rotate(14 ${hx - 1} ${hy + 8})"/><rect x="${hx - 7}" y="${hy + 4}" width="13" height="2.5" fill="#fff" opacity=".8"/>` + head;
   const eye = (ex) => `<circle cx="${ex}" cy="${hy - 4}" r="4.6" fill="#fff"/><circle cx="${ex + 1.3}" cy="${hy - 3.6}" r="2.3" fill="#1b1b1b"/>`;
-  head += mood === "sad"
+  // обрана емоція замінює звичайне усміхнене обличчя (o.face — для попереднього перегляду)
+  const fcIt = FACES.find(x => x.id === (o.face || p.face));
+  const face = mood === "happy" && !sk.grump && fcIt && fcIt.id !== "happy" && (o.face || isOpen(fcIt)) ? fcIt.id : "";
+  if (face) head += faceEl(face, hx, hy, eye);
+  else head += mood === "sad"
     ? `<path d="M${hx + 12} ${hy - 5} l6 -2.5 M${hx + 21} ${hy - 7.5} l6 2.5" stroke="#1b1b1b" stroke-width="1.6"/>` + `<circle cx="${hx + 15}" cy="${hy - 1}" r="1.8" fill="#1b1b1b"/><circle cx="${hx + 24}" cy="${hy - 1}" r="1.8" fill="#1b1b1b"/>`
     : eye(hx + 15) + eye(hx + 24);
-  if (mood === "happy" && sk.grump) head += `<path d="M${hx + 20} ${hy + 10} Q${hx + 25} ${hy + 5} ${hx + 30} ${hy + 10}" stroke="#1b1b1b" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;   // буркотун не посміхається
+  if (face) { /* обличчя вже намальоване */ }
+  else if (mood === "happy" && sk.grump) head += `<path d="M${hx + 20} ${hy + 10} Q${hx + 25} ${hy + 5} ${hx + 30} ${hy + 10}" stroke="#1b1b1b" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;   // буркотун не посміхається
   else if (mood === "happy") head += `<path d="M${hx + 20} ${hy + 6} Q${hx + 25} ${hy + 11} ${hx + 30} ${hy + 5}" stroke="#1b1b1b" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="${hx + 10}" cy="${hy + 5}" r="2.6" fill="rgba(255,120,150,.55)"/>`;
   if (mood === "sad") head += `<path d="M${hx + 20} ${hy + 10} Q${hx + 25} ${hy + 5} ${hx + 30} ${hy + 10}" stroke="#1b1b1b" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
   if (mood === "wow") head += `<ellipse cx="${hx + 26}" cy="${hy + 7}" rx="2.6" ry="3.2" fill="#1b1b1b"/><path d="M${hx + 33} ${hy + 3} l6 1 l3 -3 M${hx + 39} ${hy + 4} l3 3" stroke="#e8483f" stroke-width="1.5" fill="none"/>`;
@@ -987,7 +1030,7 @@ function wardSide(wr, pv, back, backLabel) {
   const accs = String(p.acc || "none").split(",").filter(a => a && a !== "none");
   const worn = [
     ["Забарвлення", Object.keys(p.mix || {}).length ? "Мікс блоків" : nm(SKINS, p.skin)],
-    ["Голова", nm(HEADS, p.head)], ["Форма", nm(SHAPES, p.shape)],
+    ["Голова", nm(HEADS, p.head)], ["Емоція", p.face && p.face !== "happy" ? nm(FACES, p.face) : ""], ["Форма", nm(SHAPES, p.shape)],
     ["Фон", p.bg && p.bg !== "none" ? nm(BGS, p.bg) : ""], ["Анімація", p.anim && p.anim !== "none" ? nm(ANIMS, p.anim) : ""],
   ].filter(x => x[1]);
   const heads = [...wr.querySelectorAll(":scope > h3, :scope > .nysec > h3")];
@@ -1010,12 +1053,13 @@ function renderWardrobe(back, backLabel) {
   const tile = (x, kind) => {
     const curSkin = paintTarget === "all" ? (Object.keys(p.mix || {}).length ? null : p.skin) : ((p.mix || {})[paintTarget] || p.skin);
     const curAnim = p.anim && p.anim !== "none" ? p.anim : "none", curShape = p.shape || "square";
-    const open = isOpen(x), sel = open && (kind === "set" ? false : kind === "bg" ? (p.bg || "none") === x.id : kind === "anim" ? curAnim === x.id : kind === "shape" ? curShape === x.id : kind === "headtype" ? (p.head || "snake") === x.id : kind === "skin" ? curSkin === x.id : x.id === "none" ? !accList().length : hasAcc(x.id));
+    const open = isOpen(x), sel = open && (kind === "set" ? false : kind === "bg" ? (p.bg || "none") === x.id : kind === "anim" ? curAnim === x.id : kind === "shape" ? curShape === x.id : kind === "headtype" ? (p.head || "snake") === x.id : kind === "face" ? (p.face || "happy") === x.id : kind === "skin" ? curSkin === x.id : x.id === "none" ? !accList().length : hasAcc(x.id));
     const prev = kind === "set" ? snakeSVG({ len: maxHearts(), skin: x.items[0], acc: x.items.filter(id => ACCS.some(a => a.id === id)).join(","), anim: x.items.find(id => ANIMS.some(a => a.id === id)), bg: x.items.find(id => BGS.some(a => a.id === id)) })
       : kind === "anim" ? snakeSVG({ len: maxHearts(), anim: x.id, acc: "none", bg: "none" })
       : kind === "bg" ? snakeSVG({ len: maxHearts(), bg: x.id, acc: "none" })
       : kind === "shape" ? snakeSVG({ len: maxHearts(), shape: x.id, acc: "none", bg: "none" })
       : kind === "headtype" ? snakeSVG({ len: maxHearts(), headType: x.id, acc: "none", bg: "none" })
+      : kind === "face" ? snakeSVG({ len: maxHearts(), face: x.id, acc: "none", bg: "none" })
       : snakeSVG(kind === "skin" ? { len: maxHearts(), skin: x.id, acc: "none", bg: "none" } : { len: maxHearts(), acc: x.id, bg: "none" });
     if (kind === "extra") return `<button class="wtile shop extra ${open ? "sel" : ""} ${pendingBuy === x.id ? "confirm" : ""}" data-kind="extra" data-id="${x.id}" ${open || left >= x.price ? "" : "disabled"}>
       ${snakeSVG({ len: N + 1, max: N + 1, acc: "none", bg: "none" })}<span class="wname">${esc(x.name)} ❤</span>
@@ -1032,7 +1076,7 @@ function renderWardrobe(back, backLabel) {
       <span class="wlock">${label}</span></button>`;
   };
   // гардероб — те, що вже є; магазин — те, що можна купити або ще відкрити
-  const KINDS = [["skin", SKINS], ["acc", ACCS], ["headtype", HEADS], ["shape", SHAPES], ["bg", BGS], ["anim", ANIMS]];
+  const KINDS = [["skin", SKINS], ["acc", ACCS], ["headtype", HEADS], ["face", FACES], ["shape", SHAPES], ["bg", BGS], ["anim", ANIMS]];
   const mineCount = KINDS.reduce((n, [, l]) => n + l.filter(isOpen).length, 0);
   const closed = (l, f) => l.filter(x => !isOpen(x) && f(x));
   const shopCount = KINDS.reduce((n, [, l]) => n + closed(l, x => x.price).length, 0) + SETS.filter(x => !isOpen(x)).length + (isOpen(EXTRA) ? 0 : 1);
@@ -1046,6 +1090,7 @@ function renderWardrobe(back, backLabel) {
       + sec("Скіни", "", closed(SKINS, x => x.price && !x.ny).map(x => tile(x, "skin")))
       + sec("Аксесуари", "", closed(ACCS, x => x.price && !x.ny).map(x => tile(x, "acc")))
       + sec("Голови", "", closed(HEADS, x => x.price && !x.ny).map(x => tile(x, "headtype")))
+      + sec("Емоції", "", closed(FACES, x => x.price && !x.ny).map(x => tile(x, "face")))
       + sec("Форма блоків", "", closed(SHAPES, x => x.price && !x.ny).map(x => tile(x, "shape")))
       + sec("Фони", "", closed(BGS, x => x.price && !x.ny).map(x => tile(x, "bg")))
       + sec("Анімації", "", closed(ANIMS, x => x.price && !x.ny).map(x => tile(x, "anim")))
@@ -1076,6 +1121,9 @@ function renderWardrobe(back, backLabel) {
     <div class="wgrid">${ACCS.filter(isOpen).map(x => tile(x, "acc")).join("")}</div>
     <h3>Голова</h3>
     <div class="wgrid">${HEADS.filter(isOpen).map(x => tile(x, "headtype")).join("")}</div>
+    <h3>Емоції</h3>
+    <p class="status">Обличчя, з яким змійка ходить весь час. На рівнях після помилки вона однаково засмутиться, а після правильної відповіді — здивується.</p>
+    <div class="wgrid">${FACES.filter(isOpen).map(x => tile(x, "face")).join("")}</div>
     <h3>Форма блоків</h3>
     <div class="wgrid">${SHAPES.filter(isOpen).map(x => tile(x, "shape")).join("")}</div>
     <h3>Фон</h3>
@@ -1114,6 +1162,7 @@ function renderWardrobe(back, backLabel) {
     else if (kind === "bg") p.bg = id;
     else if (kind === "shape") p.shape = id;
     else if (kind === "headtype") p.head = id;
+    else if (kind === "face") p.face = id;
     else if (kind === "skin") {
       if (paintTarget === "all") { p.skin = id; p.mix = {}; }
       else { p.mix = Object.assign({}, p.mix, { [paintTarget]: id }); }
