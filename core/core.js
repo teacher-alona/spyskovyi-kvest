@@ -2,7 +2,7 @@
    змійка з гардеробом, заслона при виході з гри. Кожна гра підключає цей файл і додає свої рівні. */
 (function () {
 "use strict";
-const VERSION = "2026.12.17-111";
+const VERSION = "2026.12.17-112";
 const API = "https://script.google.com/macros/s/AKfycbzPtRGlYI4osS-xL-J_pAZ2A2HxTWUeuecjy9-13MgAdFIzkDnYuCr1qmLHqZvqWkQMWQ/exec";
 
 // Усі ігри порталу. sheet — назва аркуша з прогресом у таблиці вчительки.
@@ -665,6 +665,11 @@ function shapeEl(kind, x, y, rx, attrs) {
 const HEADS = [
   { id: "snake", name: "Голова змійки", need: 0 },
   { id: "unicorn", name: "Голова єдинорога", price: 40 },
+  { id: "dino", name: "Голова динозавра", price: 35 },
+  { id: "croc", name: "Голова крокодила", price: 35 },
+  { id: "six7", name: "Голова 67", price: 40 },
+  { id: "pupil", name: "Голова учня", price: 30 },
+  { id: "pupilgirl", name: "Голова учениці", price: 30 },
 ];
 const ANIMS = [
   { id: "none", name: "Без анімації", need: 0 },
@@ -790,6 +795,44 @@ const unicornHead = (hx, hy) => {
     + `<path d="M${hx + 18} ${hy - 14} L${hx + 23} ${hy - 36} L${hx + 27} ${hy - 14} Z" fill="#ffd54a" stroke="#c79a12" stroke-width="1.2" stroke-linejoin="round"/><path d="M${hx + 19.5} ${hy - 19} l7 -2.2 M${hx + 20.8} ${hy - 25} l5 -1.6 M${hx + 22} ${hy - 30.5} l2.8 -.9" stroke="#c79a12" stroke-width="1.1"/>`
     + `<circle cx="${hx + 40}" cy="${hy + 3}" r="1.4" fill="#e58bb3"/>`;
 };
+// голова динозавра: того ж кольору, що й змійка, з помаранчевими шипами й заокругленою мордою
+const dinoHead = (hx, hy, hc) => {
+  const spikes = [3, 10, 17, 24].map(dx => `<path d="M${hx + dx} ${hy - 12} L${hx + dx + 4} ${hy - 22} L${hx + dx + 8} ${hy - 12} Z" fill="#ff9f43" stroke="#c96a12" stroke-width="1.1" stroke-linejoin="round"/>`).join("");
+  return spikes
+    + `<path d="M${hx + 2} ${hy - 4} Q${hx + 2} ${hy - 15} ${hx + 14} ${hy - 15} L${hx + 28} ${hy - 15} Q${hx + 36} ${hy - 15} ${hx + 37} ${hy - 6} L${hx + 38} ${hy - 2} Q${hx + 46} ${hy - 1} ${hx + 46} ${hy + 6} Q${hx + 46} ${hy + 14} ${hx + 37} ${hy + 14} L${hx + 9} ${hy + 14} Q${hx + 2} ${hy + 14} ${hx + 2} ${hy + 5} Z" fill="${hc}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`
+    + `<circle cx="${hx + 42}" cy="${hy + 2}" r="1.4" fill="rgba(0,0,0,.45)"/><circle cx="${hx + 8}" cy="${hy - 9}" r="1.6" fill="rgba(0,0,0,.12)"/><circle cx="${hx + 31}" cy="${hy - 10}" r="1.3" fill="rgba(0,0,0,.12)"/>`
+    + `<path d="M${hx + 32} ${hy + 8} l1.6 3 l1.6 -3 M${hx + 37} ${hy + 8} l1.6 3 l1.6 -3" fill="#fff" stroke="#fff" stroke-width=".8"/>`;
+};
+// голова крокодила: горбики над очима, довга пласка паща із зубками
+const crocHead = (hx, hy, hc) => {
+  const teeth = [33, 38, 43, 48].map(dx => `<path d="M${hx + dx} ${hy + 5.5} l2 3.6 l2 -3.6 Z" fill="#fff"/>`).join("");
+  return `<circle cx="${hx + 15}" cy="${hy - 12}" r="6.5" fill="${hc}" stroke="rgba(0,0,0,.25)" stroke-width="1.3"/><circle cx="${hx + 25}" cy="${hy - 12}" r="6.5" fill="${hc}" stroke="rgba(0,0,0,.25)" stroke-width="1.3"/>`
+    + `<path d="M${hx + 2} ${hy - 2} Q${hx + 2} ${hy - 12} ${hx + 13} ${hy - 12} L${hx + 27} ${hy - 12} Q${hx + 33} ${hy - 12} ${hx + 34} ${hy - 4} L${hx + 51} ${hy - 3} Q${hx + 57} ${hy - 2} ${hx + 57} ${hy + 4} Q${hx + 57} ${hy + 12} ${hx + 50} ${hy + 12} L${hx + 10} ${hy + 12} Q${hx + 2} ${hy + 12} ${hx + 2} ${hy + 4} Z" fill="${hc}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`
+    + `<path d="M${hx + 30} ${hy + 5.5} L${hx + 55} ${hy + 5}" stroke="rgba(0,0,0,.45)" stroke-width="1.3" stroke-linecap="round"/>` + teeth
+    + `<circle cx="${hx + 53}" cy="${hy - 1}" r="1.2" fill="rgba(0,0,0,.45)"/><circle cx="${hx + 49}" cy="${hy - 1.5}" r="1.2" fill="rgba(0,0,0,.45)"/>`
+    + [[8, 6], [40, 0], [44, 8], [36, 8]].map(([dx, dy]) => `<circle cx="${hx + dx}" cy="${hy + dy}" r="1.6" fill="rgba(0,0,0,.13)"/>`).join("");
+};
+// голова 67: звичайна голова змійки, а над нею дві долоні з цифрами 6 і 7 по черзі гойдаються вгору-вниз
+const six7Head = (hx, hy, hc, rx) => {
+  const hand = (cls, x0, x1, num, col) => `<g class="${cls}"><path d="M${x0} ${hy - 6} L${x1} ${hy - 19}" stroke="${hc}" stroke-width="4" stroke-linecap="round"/><path d="M${x0} ${hy - 6} L${x1} ${hy - 19}" stroke="rgba(0,0,0,.2)" stroke-width="5.4" stroke-linecap="round" opacity=".5"/>`
+    + `<ellipse cx="${x1}" cy="${hy - 21}" rx="6" ry="2.6" fill="#ffd7b5" stroke="#c8906a" stroke-width="1"/><text x="${x1}" y="${hy - 25}" text-anchor="middle" font-size="12" font-weight="900" fill="${col}" stroke="#fff" stroke-width="2.4" paint-order="stroke" font-family="system-ui, sans-serif">${num}</text></g>`;
+  return hand("h67a", hx + 4, hx - 2, "6", "#ff4d6d") + hand("h67b", hx + 30, hx + 37, "7", "#2f6fe4")
+    + `<rect x="${hx}" y="${hy - 14}" width="34" height="28" rx="${rx}" fill="${hc}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`;
+};
+// голови учня й учениці: обличчя, волосся, біленький комірець; в учениці — хвостик і шкільний бант
+const FACE = "#f7d3b2", FACE_LINE = "#c99a78";
+const pupilHead = (hx, hy, girl) => {
+  const hair = girl ? "#7a4a26" : "#4b3020";
+  const face = `<rect x="${hx}" y="${hy - 14}" width="34" height="28" rx="12" fill="${FACE}" stroke="${FACE_LINE}" stroke-width="1.4"/><ellipse cx="${hx + 3.5}" cy="${hy + 1}" rx="3" ry="4" fill="${FACE}" stroke="${FACE_LINE}" stroke-width="1.2"/>`;
+  const collar = `<path d="M${hx + 6} ${hy + 12} L${hx + 13} ${hy + 19} L${hx + 17} ${hy + 13} L${hx + 21} ${hy + 19} L${hx + 28} ${hy + 12} Z" fill="#fff" stroke="#b8c0cc" stroke-width="1"/>`
+    + (girl ? `<path d="M${hx + 13} ${hy + 14} l4 2.6 l4 -2.6 v5 l-4 -2.6 l-4 2.6 Z" fill="#e53950"/>` : `<path d="M${hx + 15.5} ${hy + 13.5} h3 l1 2 l-2.5 8 l-2.5 -8 Z" fill="#2f4ea8"/>`);
+  if (!girl) return collar + face
+    + `<path d="M${hx - 1} ${hy - 2} Q${hx - 2} ${hy - 18} ${hx + 16} ${hy - 18} Q${hx + 34} ${hy - 18} ${hx + 35} ${hy - 6} Q${hx + 27} ${hy - 12} ${hx + 19} ${hy - 9.5} Q${hx + 11} ${hy - 13} ${hx + 6} ${hy - 7} Q${hx + 3} ${hy - 4} ${hx + 2} ${hy + 1} Z" fill="${hair}"/>`;
+  return `<ellipse cx="${hx - 5}" cy="${hy - 1}" rx="6" ry="10" fill="${hair}" transform="rotate(18 ${hx - 5} ${hy - 1})"/>`
+    + collar + face
+    + `<path d="M${hx - 1} ${hy + 4} Q${hx - 3} ${hy - 19} ${hx + 16} ${hy - 19} Q${hx + 35} ${hy - 19} ${hx + 35.5} ${hy - 4} Q${hx + 31} ${hy - 9} ${hx + 26} ${hy - 9} Q${hx + 22} ${hy - 12} ${hx + 18} ${hy - 9} Q${hx + 13} ${hy - 12} ${hx + 9} ${hy - 8} Q${hx + 5} ${hy - 7} ${hx + 4} ${hy + 4} Z" fill="${hair}"/>`
+    + `<g transform="translate(${hx + 1} ${hy - 15}) rotate(-12)"><path d="M0 0 L-9 -7 Q-11.5 0 -9 7 Z M0 0 L9 -7 Q11.5 0 9 7 Z" fill="#fff" stroke="#c9ced6" stroke-width="1"/><circle r="2.6" fill="#fff" stroke="#c9ced6" stroke-width="1"/></g>`;
+};
 function snakeSVG(o) {
   const p = store.profile, N = o.max || maxHearts();   // скільки місць для сегментів (5 або 6)
   // аксесуари: o.acc — для попереднього перегляду, інакше вдягнуте (лише відкрите)
@@ -857,6 +900,10 @@ function snakeSVG(o) {
   const sk = skinAt("h"), hx = segX(0) + 24, hy = 38, hc = sk.head || sk.col(-0.6);
   let head = (sk.jitter ? `<rect x="${hx - 2.5}" y="${hy - 14}" width="34" height="28" rx="11" fill="#00e5ff" opacity=".8"/><rect x="${hx + 2.5}" y="${hy - 14}" width="34" height="28" rx="11" fill="#ff2bd6" opacity=".8"/>` : "")
     + (headType === "unicorn" ? unicornHead(hx, hy)
+      : headType === "dino" ? dinoHead(hx, hy, hc)
+      : headType === "croc" ? crocHead(hx, hy, hc)
+      : headType === "six7" ? six7Head(hx, hy, hc, sk.headRx ?? 11) + (sk.headDeco ? sk.headDeco(hx, hy, acc) : "")
+      : headType === "pupil" || headType === "pupilgirl" ? pupilHead(hx, hy, headType === "pupilgirl")
       : `<rect x="${hx}" y="${hy - 14}" width="34" height="28" rx="${sk.headRx ?? 11}" fill="${hc}" stroke="${sk.headStroke || "rgba(0,0,0,.25)"}" stroke-width="${sk.headStroke ? 3 : 1.5}"/>`
         + (sk.headDeco ? sk.headDeco(hx, hy, acc) : ""));
   // десятикутна зірка над головою — на самому верху, вище за шапки
@@ -931,6 +978,7 @@ function snakeSVG(o) {
 
 // ---------- гардероб (спільний для всіх ігор) ----------
 let pendingBuy = null; // перший клік по товару — «натисни ще раз», другий — купівля
+let wardMode = "mine";   // «mine» — мій гардероб (те, що є), «shop» — магазин (що можна купити)
 let paintTarget = "all"; // що фарбуємо: "all" — усю змійку, "h" — голову, 0..N-1 — блок
 // права колонка гардероба: що зараз вдягнуто (із кнопкою «зняти»), зірки й байти та швидкий перехід до розділів
 function wardSide(wr, pv, back, backLabel) {
@@ -983,7 +1031,27 @@ function renderWardrobe(back, backLabel) {
       ${prev}<span class="wname">${esc(x.name)}</span>
       <span class="wlock">${label}</span></button>`;
   };
-  const items = kind => (kind === "skin" ? SKINS : ACCS);
+  // гардероб — те, що вже є; магазин — те, що можна купити або ще відкрити
+  const KINDS = [["skin", SKINS], ["acc", ACCS], ["headtype", HEADS], ["shape", SHAPES], ["bg", BGS], ["anim", ANIMS]];
+  const mineCount = KINDS.reduce((n, [, l]) => n + l.filter(isOpen).length, 0);
+  const closed = (l, f) => l.filter(x => !isOpen(x) && f(x));
+  const shopCount = KINDS.reduce((n, [, l]) => n + closed(l, x => x.price).length, 0) + SETS.filter(x => !isOpen(x)).length + (isOpen(EXTRA) ? 0 : 1);
+  const grid = list => `<div class="wgrid">${list.join("")}</div>`;
+  const sec = (title, note, list) => list.length ? `<h3>${title}</h3>${note ? `<p class="status">${note}</p>` : ""}${grid(list)}` : "";
+  const shopHtml = () => {
+    const ny = [...SETS.filter(x => x.ny && !isOpen(x)).map(x => tile(x, "set")), ...KINDS.flatMap(([k, l]) => closed(l, x => x.ny).map(x => tile(x, k)))];
+    const html = (ny.length ? `<div class="nysec"><h3>🎄 Новорічна колекція</h3><p class="status">Новорічні речі за байти. А ще тут сховано один секрет.</p>${grid(ny)}</div>` : "")
+      + sec("Комплекти й покращення", "«Шостий сегмент» — це одне додаткове життя на кожному рівні. Купити його можна лише один раз.",
+        [...(isOpen(EXTRA) ? [] : [tile(EXTRA, "extra")]), ...SETS.filter(x => !x.ny && !isOpen(x)).map(x => tile(x, "set"))])
+      + sec("Скіни", "", closed(SKINS, x => x.price && !x.ny).map(x => tile(x, "skin")))
+      + sec("Аксесуари", "", closed(ACCS, x => x.price && !x.ny).map(x => tile(x, "acc")))
+      + sec("Голови", "", closed(HEADS, x => x.price && !x.ny).map(x => tile(x, "headtype")))
+      + sec("Форма блоків", "", closed(SHAPES, x => x.price && !x.ny).map(x => tile(x, "shape")))
+      + sec("Фони", "", closed(BGS, x => x.price && !x.ny).map(x => tile(x, "bg")))
+      + sec("Анімації", "", closed(ANIMS, x => x.price && !x.ny).map(x => tile(x, "anim")))
+      + sec("Ще закрито", "Ці речі не купуються: їх відкривають зірки або секрети.", KINDS.flatMap(([k, l]) => closed(l, x => !x.price && !x.ny).map(x => tile(x, k))));
+    return html || `<p class="status">Ти вже маєш усе, що є в магазині!</p>`;
+  };
   app().innerHTML = `<div class="center wardrobe">
     <button class="link" id="back">← ${esc(backLabel || "Назад")}</button>
     <h2>Гардероб</h2>
@@ -994,33 +1062,37 @@ function renderWardrobe(back, backLabel) {
       <div class="status">У тебе ★ ${total} з ${maxAll} в усіх іграх. Більше зірок — більше скінів.</div>
       <div class="status">${streakBadge()} Найдовша серія: ${(p.streak || {}).best || 0} ${daysWord((p.streak || {}).best || 0)}.</div>
       <div class="status bytes">Байтів: <b>${left}</b>. Їх дають за правильні відповіді з першої спроби на рівнях, які ти проходиш уперше, і ще ${BYTES_PERFECT} за рівень без помилок.</div></div></div>
-    <div class="nysec"><h3>🎄 Новорічна колекція</h3>
-    <p class="status">Светр і шапку дарують усім, решту можна купити за байти. А ще тут сховано один секрет.</p>
-    <div class="wgrid">${[...SETS.filter(x => x.ny).map(x => tile(x, "set")), ...SKINS.filter(x => x.ny).map(x => tile(x, "skin")), ...ACCS.filter(x => x.ny).map(x => tile(x, "acc")), ...BGS.filter(x => x.ny).map(x => tile(x, "bg")), ...ANIMS.filter(x => x.ny).map(x => tile(x, "anim"))].join("")}</div></div>
+    <div class="wtabs" role="tablist">
+      <button class="wtab ${wardMode === "mine" ? "on" : ""}" data-mode="mine" role="tab">👕 Мій гардероб <span class="wtabn">${mineCount}</span></button>
+      <button class="wtab ${wardMode === "shop" ? "on" : ""}" data-mode="shop" role="tab">🛒 Магазин <span class="wtabn">${shopCount}</span></button>
+    </div>
+    ${wardMode === "mine" ? `
     <h3>Забарвлення</h3>
     <p class="status">Змійку можна зібрати з різних блоків. Обери, що фарбуєш, а потім забарвлення.</p>
     <div class="paint">${[["all", "Усю змійку"], ["h", "Голову"], ...Array.from({ length: maxHearts() }, (_, i) => [String(i), "Блок " + i])].map(([k, t]) => `<button class="pchip ${String(paintTarget) === k ? "on" : ""}" data-t="${k}">${t}</button>`).join("")}</div>
-    <div class="wgrid">${SKINS.filter(x => !x.price && !x.ny).map(x => tile(x, "skin")).join("")}</div>
+    <div class="wgrid">${SKINS.filter(isOpen).map(x => tile(x, "skin")).join("")}</div>
     <h3>Аксесуари</h3>
     <p class="status">Можна вдягти кілька речей одразу, але по одній на кожне місце: одну шапку, одні окуляри і так далі. Клік по вдягнутій речі знімає її.</p>
-    <div class="wgrid">${ACCS.filter(x => !x.price && !x.ny).map(x => tile(x, "acc")).join("")}</div>
+    <div class="wgrid">${ACCS.filter(isOpen).map(x => tile(x, "acc")).join("")}</div>
     <h3>Голова</h3>
-    <div class="wgrid">${HEADS.map(x => tile(x, "headtype")).join("")}</div>
+    <div class="wgrid">${HEADS.filter(isOpen).map(x => tile(x, "headtype")).join("")}</div>
     <h3>Форма блоків</h3>
-    <div class="wgrid">${SHAPES.map(x => tile(x, "shape")).join("")}</div>
+    <div class="wgrid">${SHAPES.filter(isOpen).map(x => tile(x, "shape")).join("")}</div>
     <h3>Фон</h3>
     <p class="status">Візерунок за змійкою на прозорому тлі.</p>
-    <div class="wgrid">${BGS.filter(x => !x.ny).map(x => tile(x, "bg")).join("")}</div>
+    <div class="wgrid">${BGS.filter(isOpen).map(x => tile(x, "bg")).join("")}</div>
     <h3>Анімації</h3>
     <p class="status">Анімацію видно на великій змійці: на головній сторінці й тут, у гардеробі.</p>
-    <div class="wgrid">${ANIMS.filter(x => !x.ny).map(x => tile(x, "anim")).join("")}</div>
-    <h3>Крамниця</h3>
-    <p class="status">«Шостий сегмент» — це одне додаткове життя на кожному рівні. Купити його можна лише один раз.</p>
-    <div class="wgrid">${tile(EXTRA, "extra")}${SETS.filter(x => !x.ny).map(x => tile(x, "set")).join("")}${SKINS.filter(x => x.price && !x.ny).map(x => tile(x, "skin")).join("")}${ACCS.filter(x => x.price && !x.ny).map(x => tile(x, "acc")).join("")}</div>
+    <div class="wgrid">${ANIMS.filter(isOpen).map(x => tile(x, "anim")).join("")}</div>
+    ${isOpen(EXTRA) ? `<h3>Покращення</h3><div class="wgrid">${tile(EXTRA, "extra")}</div>` : ""}
+    <p class="status wshopnote">Більше скінів, голів і аксесуарів — у <button class="link" id="toshop">магазині</button>.</p>`
+    : shopHtml()}
   </div>`;
   // змійка праворуч займає стільки рядків, скільки є розділів — без порожніх рядків унизу
   { const wr = app().querySelector(".wardrobe"), pv = wr && wr.querySelector(".wpreview"); if (pv) pv.style.gridRow = `1 / span ${Math.max(1, wr.children.length - 1)}`; wardSide(wr, pv, back, backLabel); }
   $("#back").onclick = back;
+  app().querySelectorAll(".wtab").forEach(b => b.onclick = () => { wardMode = b.dataset.mode; pendingBuy = null; renderWardrobe(back, backLabel); });
+  if ($("#toshop")) $("#toshop").onclick = () => { wardMode = "shop"; pendingBuy = null; renderWardrobe(back, backLabel); scrollTo(0, 0); };
   $("#petname").addEventListener("change", e => { p.name = e.target.value.trim().slice(0, 16) || "Пітоша"; p.nameAt = Date.now(); save("profile"); renderWardrobe(back, backLabel); });
   app().querySelectorAll(".wtile").forEach(b => b.onclick = () => {
     const kind = b.dataset.kind, x = ALLITEMS().find(y => y.id === b.dataset.id);
@@ -1029,7 +1101,7 @@ function renderWardrobe(back, backLabel) {
       const cost = kind === "set" ? setCost(x) : x.price;
       if (bytesLeft() < cost) return;
       p.spent = bytesSpent() + cost;
-      p.bought = [...(p.bought || []), x.id]; toast(`Куплено: ${x.name}!`);
+      p.bought = [...(p.bought || []), x.id]; toast(`Куплено: ${x.name}! Тепер це в гардеробі`);
       if (kind === "extra") { pendingBuy = null; save("profile"); scheduleSync(true); renderWardrobe(back, backLabel); return; }
     }
     if (kind === "extra") return;

@@ -525,3 +525,14 @@ body.ny-off #nysnow, body.ny-off #nygarland { display: none; }
 .pk-send { background: #2e7d32; border-color: #2e7d32; }
 @media (max-width: 560px) { .pk-excols { grid-template-columns: 1fr; } }
 .pk-text { font-weight: 400; }
+/* голова 67: долоні по черзі вгору-вниз */
+.h67a, .h67b { animation: h67 1s ease-in-out infinite; transform-box: fill-box; }
+.h67b { animation-delay: -.5s; }
+@keyframes h67 { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .h67a, .h67b { animation: none; } }
+/* гардероб: «Мій гардероб» і «Магазин» */
+.wtabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 2px; justify-self: stretch; }
+.wtab { flex: 1 1 160px; font: 700 1rem var(--f-body, sans-serif); padding: 10px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: inherit; cursor: pointer; }
+.wtab.on { border-color: var(--ink); background: var(--ink-soft, #e6efff); }
+.wtabn { display: inline-block; min-width: 1.6em; padding: 0 6px; margin-left: 4px; border-radius: 99px; background: var(--code-bg); font-size: .85rem; }
+.wshopnote { margin-top: 14px; }
