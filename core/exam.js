@@ -104,7 +104,7 @@ function frame(it, body) {
   app.innerHTML = `
   <div class="topbar exam-top">
     <div class="row"><button class="link" id="quit">Вийти з тесту</button><span class="lvtitle">${esc(E.title)} · ${run.idx + 1}/${n}</span></div>
-    <div class="exam-max">Максимальна оцінка: <b>${state.max}</b></div>
+    <div class="exam-max">Максимальна оцінка: <b id="ex-max">${state.max}</b> · Виходів з тесту: <b id="ex-exits">${state.exits || 0}</b></div>
     <div class="progress"><div style="width:${pct}%"></div></div>
   </div>
   <section class="card" id="card">
@@ -153,6 +153,8 @@ function renderItem() {
   const it = run.items[run.idx];
   if (it.t === "quiz") return rQuiz(it);
   if (it.t === "output") return rOutput(it);
+  if (it.t === "order") return rOrder(it);
+  if (it.t === "fill") return rFill(it);
   (window.GAME_TYPES || {})[it.t](it, API);
 }
 function rQuiz(it) {
@@ -181,6 +183,61 @@ function rOutput(it) {
   $("#ans").focus();
 }
 
+// розставити рядки програми в правильному порядку; alts — інші правильні порядки (масиви рядків)
+function rOrder(it) {
+  const correct = it.code.split("\n");
+  let pool = shuffle(correct.map((_, i) => i));
+  if (pool.every((v, i) => v === i) && pool.length > 1) pool.push(pool.shift());
+  let ans = [], locked = false;
+  frame(it, `<div class="q">${md(it.q)}</div>
+    <div class="answer-label">Натискай рядки по черзі в правильному порядку. Натисни на вибраний рядок, щоб повернути його назад.</div>
+    <div class="zone target" id="tz"></div>
+    <div class="answer-label">Рядки:</div>
+    <div class="zone" id="pz"></div>`);
+  $("#acts").innerHTML = `<button class="btn" id="ck" disabled>Відповісти</button>`;
+  const draw = () => {
+    $("#tz").innerHTML = ans.length ? ans.map((k, p) => `<button class="piece" data-p="${p}">${esc(correct[k])}</button>`).join("") : `<div class="empty">Тут з'явиться твоя програма</div>`;
+    $("#pz").innerHTML = pool.length ? pool.map((k, p) => `<button class="piece" data-q="${p}">${esc(correct[k])}</button>`).join("") : `<div class="empty">Усі рядки використано</div>`;
+    if (locked) { app.querySelectorAll(".piece").forEach(b => b.disabled = true); return; }
+    app.querySelectorAll("#tz .piece").forEach(b => b.onclick = () => { pool.push(ans.splice(+b.dataset.p, 1)[0]); draw(); });
+    app.querySelectorAll("#pz .piece").forEach(b => b.onclick = () => { ans.push(pool.splice(+b.dataset.q, 1)[0]); draw(); });
+    const ck = $("#ck"); if (ck) ck.disabled = pool.length > 0;
+  };
+  $("#ck").onclick = () => {
+    if (pool.length) return;
+    const got = ans.map(k => correct[k]);
+    const ok = [correct].concat(it.alts || []).some(o => o.length === got.length && o.every((l, i) => l === got[i]));
+    locked = true; draw();
+    if (record(ok)) accepted();
+  };
+  draw();
+}
+// доповнити код: ___ — пропуски, a — масив варіантів для кожного пропуску
+const normFill = s => String(s).trim().replace(/"/g, "'").replace(/\s+/g, "");
+function rFill(it) {
+  const parts = it.code.split("___");
+  let html = "";
+  parts.forEach((p, i) => {
+    html += esc(p);
+    if (i < parts.length - 1) {
+      const w = Math.max(3, ...it.a[i].map(x => x.length)) + 1;
+      html += `<input type="text" id="b${i}" style="width:${w + 2}ch" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Пропуск ${i + 1}">`;
+    }
+  });
+  frame(it, `<div class="q">${md(it.q)}</div><pre class="code fillcode">${html}</pre>`);
+  const ins = [...app.querySelectorAll(".fillcode input")];
+  $("#acts").innerHTML = `<button class="btn" id="ck">Відповісти</button>`;
+  const go = () => {
+    const empty = ins.find(x => !x.value.trim()); if (empty) { empty.focus(); return; }
+    ins.forEach(x => x.disabled = true);
+    const ok = ins.every((x, i) => it.a[i].some(a => normFill(a) === normFill(x.value)));
+    if (record(ok)) accepted();
+  };
+  $("#ck").onclick = go;
+  ins.forEach(x => x.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } }));
+  if (ins[0]) ins[0].focus({ preventScroll: true });
+}
+
 // ---------- вихід з вікна тесту: інша вкладка, інший застосунок, вихід з повноекранного режиму — мінус 1 бал ----------
 let lastLeave = 0, finishing = false;
 KV.leave.configure({
@@ -191,7 +248,7 @@ KV.leave.configure({
     lastLeave = now;
     leaveCard(reason, null);
     const r = await server("exam_leave", { reason });
-    if (r && r.ok) { leaveCard(reason, state.max); const m = $(".exam-max b"); if (m) m.textContent = state.max; }
+    if (r && r.ok) { leaveCard(reason, state.max); const m = $("#ex-max"); if (m) m.textContent = state.max; const x = $("#ex-exits"); if (x) x.textContent = state.exits || 0; }
     else leaveCard(reason, -1);
   },
 });
